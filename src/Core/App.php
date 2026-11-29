@@ -85,9 +85,10 @@ final class App
         return $this->mailer ??= new Mailer($this->settings(), $this->config->storageDir(), $this->config->get('mail_transport'));
     }
 
-    public function limiter(): RateLimiter
+    /** Limiteur de tentatives ; par défaut 20 par IP et 5 par identifiant sur 15 min */
+    public function limiter(int $window = 900, int $maxPerIp = 20, int $maxPerIdentifier = 5): RateLimiter
     {
-        return new RateLimiter($this->db());
+        return new RateLimiter($this->db(), $window, $maxPerIp, $maxPerIdentifier);
     }
 
     public function users(): UserRepository

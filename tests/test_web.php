@@ -69,6 +69,17 @@ $bravo = register_pilot($base, $storage, 'Bravo_2', 'bravo-password');
 check(str_contains($bravo->get('/profile')->body, 'Bravo_2'), 'second pilote inscrit et connecté');
 $charlie = register_pilot($base, $storage, 'Charlie', 'charlie-password');
 
+// limitation des inscriptions par adresse IP
+$farm = new Browser($base, '127.0.0.4');
+for ($i = 1; $i <= 6; $i++) {
+    $farm->get('/register');
+    $farm->post('/register', ['callsign' => "Farm$i", 'email' => "farm$i@example.org", 'password' => 'farm-password', 'password_confirmation' => 'farm-password']);
+}
+check(str_contains($farm->body, "Trop d&#039;inscriptions"), 'inscription : 6e compte depuis la même IP refusé');
+check_equal(5, (int) $app->db()->fetchValue("SELECT COUNT(*) FROM {users} WHERE callsign LIKE 'Farm%'"), 'inscription : 5 comptes créés au plus par IP');
+$app->db()->execute("DELETE FROM {users} WHERE callsign LIKE 'Farm%'");
+$app->db()->execute('DELETE FROM {login_attempts}');
+
 // administration
 check_equal(403, $alpha->get('/admin')->status, 'administration refusée à un pilote');
 $admin = new Browser($base);

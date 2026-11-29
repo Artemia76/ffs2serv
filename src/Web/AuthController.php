@@ -38,7 +38,7 @@ final class AuthController extends Controller
         $callsign = Request::post('callsign');
         $email = Request::post('email');
         try {
-            [$errors, $userId] = $this->service()->register($callsign, $email, Request::raw('password'), Request::raw('password_confirmation'));
+            [$errors, $userId] = $this->service()->register($callsign, $email, Request::raw('password'), Request::raw('password_confirmation'), Request::ip());
         } catch (\RuntimeException $e) {
             // compte créé mais e-mail non envoyé
             error_log('FFS2play inscription : ' . $e->getMessage());
