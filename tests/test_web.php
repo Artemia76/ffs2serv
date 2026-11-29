@@ -2,6 +2,8 @@
 /*
  * Pages web : inscription, validation d'e-mail, connexion, profil, serveurs, équipes, administration
  */
+use Ffs2\Auth\AuthService;
+
 echo "web\n";
 
 /** Inscrit et valide un pilote, retourne son navigateur connecté */
@@ -121,6 +123,18 @@ check($app->users()->findByCallsign('Delta') !== null, 'ALTCHA désactivé : ins
 $app->db()->execute("DELETE FROM {users} WHERE callsign = 'Delta'");
 $app->settings()->save(['registration_captcha' => '1']);
 
+// adresses e-mail jetables et domaines sans courrier
+check(AuthService::isDisposableDomain('mailinator.com') && AuthService::isDisposableDomain('x.mailinator.com'), 'e-mail jetable : domaine et sous-domaine reconnus');
+check(!AuthService::isDisposableDomain('gmail.com') && !AuthService::isDisposableDomain('com'), 'e-mail jetable : domaine courant accepté');
+$jetable = new Browser($base);
+$jetable->get('/register');
+$jetable->post('/register', ['callsign' => 'Echo', 'email' => 'echo@mailinator.com', 'password' => 'echo-password', 'password_confirmation' => 'echo-password', 'altcha' => altcha_payload($base)]);
+check(str_contains($jetable->body, 'jetables ne sont pas acceptées'), 'inscription : adresse jetable refusée');
+set_anti_bot(['check_dns' => true]);
+$jetable->post('/register', ['callsign' => 'Echo', 'email' => 'echo@domaine-inexistant.invalid', 'password' => 'echo-password', 'password_confirmation' => 'echo-password', 'altcha' => altcha_payload($base)]);
+check(str_contains($jetable->body, 'ne reçoit pas de courrier'), 'inscription : domaine sans courrier refusé');
+set_anti_bot(['check_dns' => false]);
+check_equal(null, $app->users()->findByCallsign('Echo'), 'inscription : aucun compte pour les adresses refusées');
 
 // administration
 check_equal(403, $alpha->get('/admin')->status, 'administration refusée à un pilote');

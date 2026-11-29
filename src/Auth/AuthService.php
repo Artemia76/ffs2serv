@@ -227,7 +227,51 @@ final class AuthService
         if ($this->users->findByEmail($email) !== null) {
             return ['Cette adresse e-mail est déjà utilisée.'];
         }
+        $domain = mb_strtolower(substr($email, strrpos($email, '@') + 1));
+        if (self::isDisposableDomain($domain)) {
+            return ["Les adresses e-mail jetables ne sont pas acceptées : utilisez une adresse durable (elle sert à récupérer votre mot de passe)."];
+        }
+        if ($this->app->config()->get('anti_bot.check_dns', true) && !self::acceptsMail($domain)) {
+            return ["Le domaine de cette adresse e-mail ne reçoit pas de courrier : vérifiez l'adresse."];
+        }
         return [];
+    }
+
+    /** Domaine (ou sous-domaine d'un domaine) de la liste des adresses jetables */
+    public static function isDisposableDomain(string $domain): bool
+    {
+        static $list = null;
+        if ($list === null) {
+            $list = [];
+            foreach (file(__DIR__ . '/data/disposable-domains.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+                if ($line[0] !== '#') {
+                    $list[trim($line)] = true;
+                }
+            }
+        }
+        $labels = explode('.', $domain);
+        while (count($labels) >= 2) {
+            if (isset($list[implode('.', $labels)])) {
+                return true;
+            }
+            array_shift($labels);
+        }
+        return false;
+    }
+
+    /** Le domaine peut-il recevoir du courrier ? MX (hors MX nul, RFC 7505), sinon A ou AAAA */
+    private static function acceptsMail(string $domain): bool
+    {
+        $mx = @dns_get_record($domain . '.', DNS_MX);
+        if (is_array($mx) && $mx !== []) {
+            foreach ($mx as $record) {
+                if (($record['target'] ?? '') !== '' && ($record['target'] ?? '') !== '.') {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return checkdnsrr($domain . '.', 'A') || checkdnsrr($domain . '.', 'AAAA');
     }
 
     /** @return string[] */
