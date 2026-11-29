@@ -57,6 +57,21 @@ final class UserRepository
         ]);
     }
 
+    /**
+     * Supprime les comptes jamais validés plus anciens que $olderThan secondes et sans lien de validation
+     * encore valable (un lien redemandé prolonge le délai). Jetons et données liées suivent (ON DELETE CASCADE).
+     * @return int comptes supprimés
+     */
+    public function purgeUnverified(int $olderThan): int
+    {
+        return $this->db->execute(
+            "DELETE u FROM {users} u
+             WHERE u.status = 'pending' AND u.email_verified_at IS NULL AND u.created_at < :before
+               AND NOT EXISTS (SELECT 1 FROM {user_tokens} t WHERE t.user_id = u.id AND t.type = 'verify_email' AND t.expires_at >= :now)",
+            ['before' => now_utc(-$olderThan), 'now' => now_utc()]
+        );
+    }
+
     public function update(int $id, array $values): void
     {
         $this->db->update('users', $values, 'id = :id', ['id' => $id]);

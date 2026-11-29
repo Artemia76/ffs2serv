@@ -136,6 +136,22 @@ check(str_contains($jetable->body, 'ne reçoit pas de courrier'), 'inscription :
 set_anti_bot(['check_dns' => false]);
 check_equal(null, $app->users()->findByCallsign('Echo'), 'inscription : aucun compte pour les adresses refusées');
 
+// purge des comptes jamais validés : au-delà de 48 h et sans lien de validation encore valable
+$oldId = $app->users()->create('Vieux', 'vieux@example.org', 'vieux-password');
+$resentId = $app->users()->create('Relance', 'relance@example.org', 'relance-password');
+$recentId = $app->users()->create('Recent', 'recent@example.org', 'recent-password');
+$app->users()->update($oldId, ['created_at' => now_utc(-3 * 86400)]);
+$app->users()->update($resentId, ['created_at' => now_utc(-3 * 86400)]);
+(new Ffs2\Auth\TokenRepository($app->db()))->create($resentId, 'verify_email', 3600);
+$purge = new Browser($base);
+$purge->get('/register');
+$purge->post('/register', ['callsign' => 'Vieux', 'email' => 'vieux2@example.org', 'password' => 'vieux-password', 'password_confirmation' => 'vieux-password', 'altcha' => altcha_payload($base)]);
+$reused = $app->users()->findByCallsign('Vieux');
+check($reused !== null && (int) $reused['id'] !== $oldId && $reused['email'] === 'vieux2@example.org', 'purge : compte non validé de plus de 48 h supprimé, indicatif réutilisable');
+check($app->users()->find($resentId) !== null, 'purge : compte avec un lien de validation récent conservé');
+check($app->users()->find($recentId) !== null, 'purge : compte récent conservé');
+$app->db()->execute("DELETE FROM {users} WHERE callsign IN ('Vieux', 'Relance', 'Recent')");
+
 // administration
 check_equal(403, $alpha->get('/admin')->status, 'administration refusée à un pilote');
 $admin = new Browser($base);

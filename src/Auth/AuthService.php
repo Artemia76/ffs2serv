@@ -45,6 +45,8 @@ final class AuthService
             return [["Trop d'inscriptions depuis votre connexion, réessayez dans une heure."], null];
         }
         $tries->hit('register_try', $ip, $email);
+        // libère les indicatifs et adresses des comptes jamais validés (robots, fautes de frappe dans l'adresse)
+        $this->users->purgeUnverified(self::VERIFY_LIFETIME);
         $errors = $this->validateCallsign($callsign);
         $errors = array_merge($errors, $this->validateEmail($email), $this->validatePassword($password, $confirmation));
         if ($errors) {
