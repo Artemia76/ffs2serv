@@ -14,6 +14,7 @@ final class Settings
         'timezone' => 'Europe/Paris',
         'registration_open' => '1',
         'require_email_verification' => '1',
+        'registration_captcha' => '1',
         'users_can_create_servers' => '1',
         'max_servers_per_user' => '2',
         'mail_transport' => 'mail',

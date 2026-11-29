@@ -91,6 +91,16 @@ final class App
         return new RateLimiter($this->db(), $window, $maxPerIp, $maxPerIdentifier);
     }
 
+    /** Défi anti-robot de l'inscription ; clé HMAC dérivée de la clé applicative */
+    public function altcha(): Altcha
+    {
+        return new Altcha(
+            $this->db(),
+            hash_hmac('sha256', 'altcha', $this->appKey(), true),
+            (int) $this->config->get('anti_bot.altcha_max', Altcha::DEFAULT_MAX_NUMBER)
+        );
+    }
+
     public function users(): UserRepository
     {
         return new UserRepository($this->db());

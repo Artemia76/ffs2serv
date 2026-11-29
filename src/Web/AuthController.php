@@ -21,13 +21,17 @@ final class AuthController extends Controller
         if ($this->app->auth()->user() !== null) {
             $this->redirect('/profile');
         }
-        // heure d'affichage du formulaire : un humain met plusieurs secondes à le remplir
-        $this->app->session()->set('register_shown_at', time());
+        // heure du premier affichage du formulaire (pas d'un réaffichage après erreur) :
+        // un humain met plusieurs secondes à le remplir
+        if (!Request::isPost()) {
+            $this->app->session()->set('register_shown_at', time());
+        }
         $this->page('auth/register', [
             'title' => 'Inscription',
             'errors' => $errors,
             'old' => $old,
             'open' => $this->app->settings()->bool('registration_open'),
+            'captcha' => $this->app->settings()->bool('registration_captcha'),
         ]);
     }
 
@@ -45,6 +49,11 @@ final class AuthController extends Controller
             error_log((string) preg_replace('/[\x00-\x1f\x7f]/', '?', "FFS2play inscription refusée ($bot) : " . Request::ip() . " $callsign <$email>"));
             $this->flash('success', "Compte créé ! Un e-mail de validation a été envoyé à $email : cliquez sur le lien qu'il contient pour activer votre compte.");
             $this->redirect('/login');
+        }
+        if ($this->app->settings()->bool('registration_captcha') && !$this->app->altcha()->verify(Request::post('altcha'))) {
+            $this->registerForm(['La vérification anti-robot a échoué ou a expiré : attendez la coche « Vérifié » puis renvoyez le formulaire.'],
+                ['callsign' => $callsign, 'email' => $email]);
+            return;
         }
         try {
             [$errors, $userId] = $this->service()->register($callsign, $email, Request::raw('password'), Request::raw('password_confirmation'), Request::ip());
@@ -65,6 +74,17 @@ final class AuthController extends Controller
         $this->app->auth()->login($this->app->users()->find((int) $userId));
         $this->flash('success', 'Bienvenue ! Votre compte est actif : suivez les indications ci-dessous pour connecter ffs2play.');
         $this->redirect('/profile');
+    }
+
+    /** Nouveau défi ALTCHA pour le widget du formulaire d'inscription (limité par adresse IP) */
+    public function altchaChallenge(): void
+    {
+        $limiter = $this->app->limiter(900, 30, PHP_INT_MAX);
+        if ($limiter->tooManyAttempts('altcha', Request::ip(), '')) {
+            $this->json(['error' => 'Trop de demandes, réessayez plus tard.'], 429);
+        }
+        $limiter->hit('altcha', Request::ip(), '');
+        $this->json($this->app->altcha()->createChallenge());
     }
 
     /** Raison de soupçonner un robot (champ piège rempli, formulaire envoyé trop vite), sinon null */

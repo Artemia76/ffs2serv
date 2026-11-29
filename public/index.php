@@ -56,6 +56,7 @@ $router->get('/telechargements', [$updates, 'downloads']);
 
 $router->get('/register', fn () => $auth->registerForm());
 $router->post('/register', [$auth, 'register']);
+$router->get('/altcha/challenge', [$auth, 'altchaChallenge']);
 $router->get('/login', fn () => $auth->loginForm());
 $router->post('/login', [$auth, 'login']);
 $router->post('/logout', [$auth, 'logout']);

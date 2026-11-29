@@ -140,7 +140,7 @@ function last_mail(string $storage, string $to = ''): string
 }
 
 /**
- * Remplace la section anti_bot de la configuration du portail.
+ * Modifie la section anti_bot de la configuration du portail (valeurs fusionnées).
  * Le serveur de test (SAPI cli-server) garde config.php en OPcache et ne le revérifie que toutes les
  * opcache.revalidate_freq secondes : date unique dans le futur (fichier jamais mis en cache) puis attente.
  */
@@ -149,11 +149,24 @@ function set_anti_bot(array $values, bool $wait = true): void
     static $bump = 0;
     $file = \Ffs2\Core\Config::path();
     $config = require $file;
-    $config['anti_bot'] = $values;
+    $config['anti_bot'] = array_merge($config['anti_bot'] ?? [], $values);
     \Ffs2\Core\Config::write($file, $config);
     touch($file, time() + 60 + ++$bump);
     clearstatcache(true, $file);
     if ($wait) {
         sleep((int) ini_get('opcache.revalidate_freq') + 1);
     }
+}
+
+/** Résout un défi ALTCHA du portail comme le ferait le widget : charge utile à envoyer dans le champ « altcha » */
+function altcha_payload(string $base, string $source = '127.0.0.1'): string
+{
+    $challenge = json_decode((new Browser($base, $source))->get('/altcha/challenge')->body, true);
+    for ($n = 0; $n <= $challenge['maxnumber']; $n++) {
+        if (hash('sha256', $challenge['salt'] . $n) === $challenge['challenge']) {
+            return base64_encode(json_encode(['algorithm' => 'SHA-256', 'challenge' => $challenge['challenge'], 'number' => $n,
+                'salt' => $challenge['salt'], 'signature' => $challenge['signature'], 'took' => 1]));
+        }
+    }
+    throw new RuntimeException('défi ALTCHA insoluble');
 }
