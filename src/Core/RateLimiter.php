@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Ffs2\Core;
 
 /**
- * Limitation des tentatives (connexion web, connexion ffs2play, mot de passe oublié)
+ * Limitation des tentatives (connexion web, connexion ffs2play, mot de passe oublié, inscription)
  * par adresse IP et par identifiant sur une fenêtre glissante.
  */
 final class RateLimiter

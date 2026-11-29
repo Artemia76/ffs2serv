@@ -18,6 +18,8 @@ $checked = fn (string $name) => $settings->bool($name) ? ' checked' : '';
             <label class="checkbox"><input type="checkbox" name="registration_open" value="1"<?= $checked('registration_open') ?>> Inscriptions ouvertes</label>
             <label class="checkbox"><input type="checkbox" name="require_email_verification" value="1"<?= $checked('require_email_verification') ?>>
                 Validation de l'adresse e-mail à l'inscription<?= $mailConfigured ? '' : ' (inactive tant que l\'envoi d\'e-mails n\'est pas configuré)' ?></label>
+            <label class="checkbox"><input type="checkbox" name="registration_captcha" value="1"<?= $checked('registration_captcha') ?>>
+                Défi anti-robot ALTCHA à l'inscription (calcul de quelques secondes dans le navigateur, sans service tiers)</label>
             <label class="checkbox"><input type="checkbox" name="users_can_create_servers" value="1"<?= $checked('users_can_create_servers') ?>> Les pilotes peuvent créer des serveurs</label>
             <label>Nombre maximum de serveurs par pilote <input type="number" name="max_servers_per_user" min="0" max="50" value="<?= e($settings->get('max_servers_per_user')) ?>"></label>
         </section>

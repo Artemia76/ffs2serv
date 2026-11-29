@@ -22,6 +22,12 @@ return [
     'debug' => false,
     // transport d'e-mail imposé (file : écrit les e-mails dans storage/mail, tests) ; absent = réglage du back-office
     // 'mail_transport' => 'file',
+    // protections de l'inscription (valeurs par défaut indiquées ; le défi ALTCHA se règle dans le back-office)
+    // 'anti_bot' => [
+    //     'min_seconds' => 3,        // délai minimal entre l'affichage du formulaire et son envoi (0 = aucun)
+    //     'altcha_max' => 100000,    // difficulté du défi ALTCHA (nombre maximal à trouver par le navigateur)
+    //     'check_dns' => true,       // refuse les adresses dont le domaine ne reçoit pas de courrier
+    // ],
     // jeton GitHub facultatif (lecture des releases publiques : relève la limite de 60 requêtes / heure)
     // 'github' => ['token' => ''],
     // chemins facultatifs

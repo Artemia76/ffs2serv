@@ -1,0 +1,4 @@
+ALTCHA 3.6.0 (https://github.com/altcha-org/altcha, licence MIT), paquet npm « altcha » :
+- altcha.min.js, altcha.css : dist/external (sans worker intégré, compatible CSP stricte)
+- sha.js : dist/workers/sha.js (worker de preuve de travail SHA-256)
+- fr-fr.js : dist/i18n/fr-fr.js

@@ -151,7 +151,7 @@ final class AdminController extends Controller
                 }
                 continue;
             }
-            if (in_array($name, ['registration_open', 'require_email_verification', 'users_can_create_servers'], true)) {
+            if (in_array($name, ['registration_open', 'require_email_verification', 'registration_captcha', 'users_can_create_servers'], true)) {
                 $values[$name] = Request::post($name) === '1' ? '1' : '0';
                 continue;
             }

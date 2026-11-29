@@ -14,6 +14,9 @@ final class AuthService
     public const MIN_PASSWORD_LENGTH = 8;
     private const VERIFY_LIFETIME = 172800;   // 48 h
     private const RESET_LIFETIME = 3600;      // 1 h
+    /** Comptes créés au plus par adresse IP sur la fenêtre */
+    private const REGISTER_MAX_PER_IP = 5;
+    private const REGISTER_WINDOW = 3600;     // 1 h
 
     private UserRepository $users;
     private TokenRepository $tokens;
@@ -33,8 +36,17 @@ final class AuthService
     /**
      * @return array{0: string[], 1: ?int} erreurs, identifiant du compte créé
      */
-    public function register(string $callsign, string $email, string $password, string $confirmation): array
+    public function register(string $callsign, string $email, string $password, string $confirmation, string $ip): array
     {
+        // toute tentative (fautes de frappe comprises) : limite large ; comptes créés : limite stricte
+        $tries = $this->app->limiter();
+        $created = $this->app->limiter(self::REGISTER_WINDOW, self::REGISTER_MAX_PER_IP, PHP_INT_MAX);
+        if ($tries->tooManyAttempts('register_try', $ip, $email) || $created->tooManyAttempts('register', $ip, $email)) {
+            return [["Trop d'inscriptions depuis votre connexion, réessayez dans une heure."], null];
+        }
+        $tries->hit('register_try', $ip, $email);
+        // libère les indicatifs et adresses des comptes jamais validés (robots, fautes de frappe dans l'adresse)
+        $this->users->purgeUnverified(self::VERIFY_LIFETIME);
         $errors = $this->validateCallsign($callsign);
         $errors = array_merge($errors, $this->validateEmail($email), $this->validatePassword($password, $confirmation));
         if ($errors) {
@@ -47,6 +59,7 @@ final class AuthService
             // inscription simultanée avec le même indicatif ou e-mail
             return [['Cet indicatif ou cette adresse e-mail est déjà utilisé.'], null];
         }
+        $created->hit('register', $ip, $email);
         if ($status === 'pending') {
             $this->sendVerification($this->users->find($id));
         }
@@ -216,7 +229,51 @@ final class AuthService
         if ($this->users->findByEmail($email) !== null) {
             return ['Cette adresse e-mail est déjà utilisée.'];
         }
+        $domain = mb_strtolower(substr($email, strrpos($email, '@') + 1));
+        if (self::isDisposableDomain($domain)) {
+            return ["Les adresses e-mail jetables ne sont pas acceptées : utilisez une adresse durable (elle sert à récupérer votre mot de passe)."];
+        }
+        if ($this->app->config()->get('anti_bot.check_dns', true) && !self::acceptsMail($domain)) {
+            return ["Le domaine de cette adresse e-mail ne reçoit pas de courrier : vérifiez l'adresse."];
+        }
         return [];
+    }
+
+    /** Domaine (ou sous-domaine d'un domaine) de la liste des adresses jetables */
+    public static function isDisposableDomain(string $domain): bool
+    {
+        static $list = null;
+        if ($list === null) {
+            $list = [];
+            foreach (file(__DIR__ . '/data/disposable-domains.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+                if ($line[0] !== '#') {
+                    $list[trim($line)] = true;
+                }
+            }
+        }
+        $labels = explode('.', $domain);
+        while (count($labels) >= 2) {
+            if (isset($list[implode('.', $labels)])) {
+                return true;
+            }
+            array_shift($labels);
+        }
+        return false;
+    }
+
+    /** Le domaine peut-il recevoir du courrier ? MX (hors MX nul, RFC 7505), sinon A ou AAAA */
+    private static function acceptsMail(string $domain): bool
+    {
+        $mx = @dns_get_record($domain . '.', DNS_MX);
+        if (is_array($mx) && $mx !== []) {
+            foreach ($mx as $record) {
+                if (($record['target'] ?? '') !== '' && ($record['target'] ?? '') !== '.') {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return checkdnsrr($domain . '.', 'A') || checkdnsrr($domain . '.', 'AAAA');
     }
 
     /** @return string[] */

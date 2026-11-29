@@ -3,8 +3,8 @@
 Portail web et serveur de mise en relation pour [FFS2play](https://github.com/Artemia76/ffs2play),
 le multijoueur pair à pair pour MSFS, Prepar3D, FSX, X-Plane et FlightGear.
 
-- **Comptes pilotes** : inscription avec validation par e-mail, connexion, mot de passe oublié.
-  Le logiciel ffs2play se connecte avec l'indicatif et le mot de passe du site.
+- **Comptes pilotes** : inscription avec validation par e-mail et protections anti-robot (voir plus bas),
+  connexion, mot de passe oublié. Le logiciel ffs2play se connecte avec l'indicatif et le mot de passe du site.
 - **En direct** : carte (OpenStreetMap) et tableau des pilotes connectés, par serveur, rafraîchis toutes les 5 s.
 - **Serveurs** publics ou privés (membres acceptés par leur propriétaire), **mode global**, **équipes**.
 - **Profil** : choix du serveur, historique des vols (détectés automatiquement du décollage à l'atterrissage,
@@ -79,6 +79,22 @@ chaque pilote crée son compte sur le site avec l'indicatif qu'il utilise dans f
 `config/config_gen.php` n'est plus utilisé ; une nouvelle paire de clés est générée à l'installation
 (les clients récupèrent le certificat à chaque connexion, aucune mise à jour de leur côté).
 
+## Protection de l'inscription
+
+Sans service tiers ni cookie, en plus de la validation par e-mail :
+
+| Protection | Détail | Réglage |
+|---|---|---|
+| Défi ALTCHA | preuve de travail calculée par le navigateur (< 1 s, rien à cliquer) ; défi signé, valable 30 min, à usage unique. Nécessite JavaScript et HTTPS | back-office (actif par défaut), difficulté `anti_bot.altcha_max` |
+| Limite de débit | 5 comptes créés et 20 tentatives par adresse IP (1 h et 15 min), 30 défis / IP / 15 min | — |
+| Champ piège, délai minimal | champ invisible que seuls les robots remplissent ; envoi refusé moins de 3 s après l'affichage. Rejet silencieux (réponse identique à un succès), ligne dans le journal PHP | `anti_bot.min_seconds` |
+| Adresses e-mail | domaines jetables refusés ([liste communautaire](https://github.com/disposable-email-domains/disposable-email-domains), CC0, `src/Auth/data/disposable-domains.txt`), domaines sans MX/A refusés | `anti_bot.check_dns` |
+| Purge | comptes jamais validés supprimés après 48 h (sauf lien de validation redemandé) : leurs indicatifs redeviennent libres | — |
+
+Les réglages `anti_bot` vont dans `config/config.php` (voir `config/config.example.php`). Pour mettre à jour la liste
+des domaines jetables, remplacer les lignes non commentées du fichier par `disposable_email_blocklist.conf` du dépôt source.
+Le widget ALTCHA (MIT) est copié dans `public/assets/vendor/altcha/` (version dans `VERSION`).
+
 ## Fonctionnement
 
 | Client → `action.php` | Rôle |
@@ -110,8 +126,8 @@ storage/       données de travail
 
 Les tests installent le portail dans une base jetable puis rejouent, contre le serveur intégré de PHP :
 le chiffrement (vecteur de référence OpenSSL du client), le protocole ffs2play complet (comptes, serveurs, mode
-global, équipes, positions), les pages web (inscription → e-mail → validation → profil, CSRF, droits, limitation
-des essais) et la détection des vols.
+global, équipes, positions), les pages web (inscription → e-mail → validation → profil, protections anti-robot, CSRF,
+droits, limitation des essais) et la détection des vols.
 
 ## Licence
 

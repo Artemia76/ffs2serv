@@ -2,6 +2,8 @@
 /*
  * Pages web : inscription, validation d'e-mail, connexion, profil, serveurs, équipes, administration
  */
+use Ffs2\Auth\AuthService;
+
 echo "web\n";
 
 /** Inscrit et valide un pilote, retourne son navigateur connecté */
@@ -10,7 +12,7 @@ function register_pilot(string $base, string $storage, string $callsign, string 
     $browser = new Browser($base);
     $browser->get('/register');
     $browser->post('/register', ['callsign' => $callsign, 'email' => strtolower($callsign) . '@example.org',
-        'password' => $password, 'password_confirmation' => $password]);
+        'password' => $password, 'password_confirmation' => $password, 'altcha' => altcha_payload($base)]);
     if (preg_match('#/verify\?token=([0-9a-f]{64})#', last_mail($storage, strtolower($callsign) . '@example.org'), $m)) {
         $browser->get('/verify?token=' . $m[1]);
     }
@@ -27,9 +29,12 @@ check(is_array($live) && $live['servers'][0]['name'] === 'Public' && $live['pilo
 // inscription
 $alpha = new Browser($base);
 $alpha->get('/register');
-$alpha->post('/register', ['callsign' => '1nvalide', 'email' => 'x@example.org', 'password' => 'password1', 'password_confirmation' => 'password1']);
+check(str_contains($alpha->body, '<altcha-widget') && str_contains($alpha->body, 'js/altcha.js'), 'inscription : widget ALTCHA présent');
+$alpha->post('/register', ['callsign' => '1nvalide', 'email' => 'x@example.org', 'password' => 'password1', 'password_confirmation' => 'password1', 'altcha' => altcha_payload($base)]);
 check(str_contains($alpha->body, "L&#039;indicatif doit"), 'inscription : indicatif invalide refusé');
 $alpha->post('/register', ['callsign' => 'Alpha', 'email' => 'alpha@example.org', 'password' => 'alpha-password', 'password_confirmation' => 'alpha-password']);
+check(str_contains($alpha->body, 'vérification anti-robot a échoué') && $app->users()->findByCallsign('Alpha') === null, 'inscription : refusée sans défi ALTCHA résolu');
+$alpha->post('/register', ['callsign' => 'Alpha', 'email' => 'alpha@example.org', 'password' => 'alpha-password', 'password_confirmation' => 'alpha-password', 'altcha' => altcha_payload($base)]);
 check_equal(303, $alpha->status, 'inscription : compte créé');
 $mail = last_mail($storage, 'alpha@example.org');
 check(str_contains($mail, 'alpha@example.org') && preg_match('#/verify\?token=([0-9a-f]{64})#', $mail, $token) === 1, 'inscription : e-mail de validation envoyé');
@@ -39,7 +44,7 @@ $alpha->post('/login', ['login' => 'Alpha', 'password' => 'alpha-password']);
 check(str_contains($alpha->body, 'pas encore activé'), 'connexion refusée avant validation');
 
 $alpha->get('/register');
-$alpha->post('/register', ['callsign' => 'alpha', 'email' => 'other@example.org', 'password' => 'alpha-password', 'password_confirmation' => 'alpha-password']);
+$alpha->post('/register', ['callsign' => 'alpha', 'email' => 'other@example.org', 'password' => 'alpha-password', 'password_confirmation' => 'alpha-password', 'altcha' => altcha_payload($base)]);
 check(str_contains($alpha->body, 'déjà utilisé'), 'inscription : indicatif unique sans tenir compte de la casse');
 
 $alpha->get('/verify?token=' . $token[1]);
@@ -68,6 +73,84 @@ $app->db()->execute('DELETE FROM {login_attempts}');
 $bravo = register_pilot($base, $storage, 'Bravo_2', 'bravo-password');
 check(str_contains($bravo->get('/profile')->body, 'Bravo_2'), 'second pilote inscrit et connecté');
 $charlie = register_pilot($base, $storage, 'Charlie', 'charlie-password');
+
+// limitation des inscriptions par adresse IP
+$farm = new Browser($base, '127.0.0.4');
+for ($i = 1; $i <= 6; $i++) {
+    $farm->get('/register');
+    $farm->post('/register', ['callsign' => "Farm$i", 'email' => "farm$i@example.org", 'password' => 'farm-password', 'password_confirmation' => 'farm-password', 'altcha' => altcha_payload($base, '127.0.0.4')]);
+}
+check(str_contains($farm->body, "Trop d&#039;inscriptions"), 'inscription : 6e compte depuis la même IP refusé');
+check_equal(5, (int) $app->db()->fetchValue("SELECT COUNT(*) FROM {users} WHERE callsign LIKE 'Farm%'"), 'inscription : 5 comptes créés au plus par IP');
+$app->db()->execute("DELETE FROM {users} WHERE callsign LIKE 'Farm%'");
+$app->db()->execute('DELETE FROM {login_attempts}');
+
+// champ piège et délai minimal : rejet silencieux (réponse identique à un succès, aucun compte)
+$robot = new Browser($base);
+$robot->get('/register');
+check(str_contains($robot->body, 'name="website"'), 'inscription : champ piège présent');
+$robot->post('/register', ['callsign' => 'Robot1', 'email' => 'robot1@example.org', 'password' => 'robot-password',
+    'password_confirmation' => 'robot-password', 'website' => 'http://spam.example']);
+check($robot->status === 303 && $app->users()->findByCallsign('Robot1') === null, 'inscription : champ piège rempli, aucun compte créé');
+set_anti_bot(['min_seconds' => 30]);
+$robot->get('/register');
+$robot->post('/register', ['callsign' => 'Robot2', 'email' => 'robot2@example.org', 'password' => 'robot-password', 'password_confirmation' => 'robot-password']);
+check($robot->status === 303 && $app->users()->findByCallsign('Robot2') === null, 'inscription : formulaire envoyé trop vite, aucun compte créé');
+set_anti_bot(['min_seconds' => 0]);
+$app->db()->execute('DELETE FROM {login_attempts}');
+
+// défi ALTCHA : signature, expiration, usage unique, réglage
+$payload = altcha_payload($base);
+check($app->altcha()->verify($payload), 'ALTCHA : solution valide acceptée');
+check(!$app->altcha()->verify($payload), 'ALTCHA : solution rejouée refusée');
+$solved = json_decode(base64_decode(altcha_payload($base)), true);
+check(!$app->altcha()->verify(base64_encode(json_encode(['number' => $solved['number'] + 1] + $solved))), 'ALTCHA : mauvais nombre refusé');
+$forged = ['salt' => 'abc?expires=' . (time() + 600), 'number' => 7];
+$forged += ['algorithm' => 'SHA-256', 'challenge' => hash('sha256', 'abc?expires=' . (time() + 600) . '7'), 'signature' => str_repeat('0', 64)];
+check(!$app->altcha()->verify(base64_encode(json_encode($forged))), 'ALTCHA : défi non signé par le portail refusé');
+$key = hash_hmac('sha256', 'altcha', $app->appKey(), true);
+$expired = ['algorithm' => 'SHA-256', 'salt' => 'abc?expires=' . (time() - 1), 'number' => 3];
+$expired['challenge'] = hash('sha256', $expired['salt'] . '3');
+$expired['signature'] = hash_hmac('sha256', $expired['challenge'], $key);
+check(!$app->altcha()->verify(base64_encode(json_encode($expired))), 'ALTCHA : défi expiré refusé');
+check(!$app->altcha()->verify('pas du base64 !'), 'ALTCHA : charge utile illisible refusée');
+$app->settings()->save(['registration_captcha' => '0']);
+$nocaptcha = new Browser($base);
+$nocaptcha->get('/register');
+check(!str_contains($nocaptcha->body, '<altcha-widget'), 'ALTCHA désactivé dans les réglages : pas de widget');
+$nocaptcha->post('/register', ['callsign' => 'Delta', 'email' => 'delta@example.org', 'password' => 'delta-password', 'password_confirmation' => 'delta-password']);
+check($app->users()->findByCallsign('Delta') !== null, 'ALTCHA désactivé : inscription sans défi');
+$app->db()->execute("DELETE FROM {users} WHERE callsign = 'Delta'");
+$app->settings()->save(['registration_captcha' => '1']);
+
+// adresses e-mail jetables et domaines sans courrier
+check(AuthService::isDisposableDomain('mailinator.com') && AuthService::isDisposableDomain('x.mailinator.com'), 'e-mail jetable : domaine et sous-domaine reconnus');
+check(!AuthService::isDisposableDomain('gmail.com') && !AuthService::isDisposableDomain('com'), 'e-mail jetable : domaine courant accepté');
+$jetable = new Browser($base);
+$jetable->get('/register');
+$jetable->post('/register', ['callsign' => 'Echo', 'email' => 'echo@mailinator.com', 'password' => 'echo-password', 'password_confirmation' => 'echo-password', 'altcha' => altcha_payload($base)]);
+check(str_contains($jetable->body, 'jetables ne sont pas acceptées'), 'inscription : adresse jetable refusée');
+set_anti_bot(['check_dns' => true]);
+$jetable->post('/register', ['callsign' => 'Echo', 'email' => 'echo@domaine-inexistant.invalid', 'password' => 'echo-password', 'password_confirmation' => 'echo-password', 'altcha' => altcha_payload($base)]);
+check(str_contains($jetable->body, 'ne reçoit pas de courrier'), 'inscription : domaine sans courrier refusé');
+set_anti_bot(['check_dns' => false]);
+check_equal(null, $app->users()->findByCallsign('Echo'), 'inscription : aucun compte pour les adresses refusées');
+
+// purge des comptes jamais validés : au-delà de 48 h et sans lien de validation encore valable
+$oldId = $app->users()->create('Vieux', 'vieux@example.org', 'vieux-password');
+$resentId = $app->users()->create('Relance', 'relance@example.org', 'relance-password');
+$recentId = $app->users()->create('Recent', 'recent@example.org', 'recent-password');
+$app->users()->update($oldId, ['created_at' => now_utc(-3 * 86400)]);
+$app->users()->update($resentId, ['created_at' => now_utc(-3 * 86400)]);
+(new Ffs2\Auth\TokenRepository($app->db()))->create($resentId, 'verify_email', 3600);
+$purge = new Browser($base);
+$purge->get('/register');
+$purge->post('/register', ['callsign' => 'Vieux', 'email' => 'vieux2@example.org', 'password' => 'vieux-password', 'password_confirmation' => 'vieux-password', 'altcha' => altcha_payload($base)]);
+$reused = $app->users()->findByCallsign('Vieux');
+check($reused !== null && (int) $reused['id'] !== $oldId && $reused['email'] === 'vieux2@example.org', 'purge : compte non validé de plus de 48 h supprimé, indicatif réutilisable');
+check($app->users()->find($resentId) !== null, 'purge : compte avec un lien de validation récent conservé');
+check($app->users()->find($recentId) !== null, 'purge : compte récent conservé');
+$app->db()->execute("DELETE FROM {users} WHERE callsign IN ('Vieux', 'Relance', 'Recent')");
 
 // administration
 check_equal(403, $alpha->get('/admin')->status, 'administration refusée à un pilote');

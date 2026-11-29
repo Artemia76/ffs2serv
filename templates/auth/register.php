@@ -1,4 +1,4 @@
-<?php /** @var array $errors */ /** @var array $old */ /** @var bool $open */ ?>
+<?php /** @var array $errors */ /** @var array $old */ /** @var bool $open */ /** @var bool $captcha */ ?>
 <section class="card narrow">
     <h1>Créer un compte pilote</h1>
     <?php if (!$open): ?>
@@ -8,6 +8,9 @@
         <?= $view->partial('partials/errors', ['errors' => $errors]) ?>
         <form method="post" action="<?= e(url('/register')) ?>" class="form">
             <?= csrf_field() ?>
+            <div class="hp" aria-hidden="true">
+                <label>Site web (laisser vide) <input name="website" value="" tabindex="-1" autocomplete="off"></label>
+            </div>
             <label>Indicatif (callsign)
                 <input name="callsign" value="<?= e($old['callsign'] ?? '') ?>" required minlength="2" maxlength="32"
                        pattern="[A-Za-z_éèà][A-Za-z0-9_.\-éèà]{1,31}" autocomplete="username" autofocus>
@@ -22,6 +25,12 @@
             <label>Confirmation du mot de passe
                 <input type="password" name="password_confirmation" required minlength="8" autocomplete="new-password">
             </label>
+            <?php if ($captcha): ?>
+                <link rel="stylesheet" href="<?= e(asset('vendor/altcha/altcha.css')) ?>">
+                <altcha-widget challenge="<?= e(url('/altcha/challenge')) ?>" name="altcha" language="fr-fr" auto="onfocus"></altcha-widget>
+                <noscript><p class="muted">L'inscription nécessite JavaScript (vérification anti-robot calculée par votre navigateur).</p></noscript>
+                <script type="module" src="<?= e(asset('js/altcha.js')) ?>"></script>
+            <?php endif; ?>
             <button type="submit" class="button">Créer mon compte</button>
         </form>
         <p class="muted">Déjà inscrit ? <a href="<?= e(url('/login')) ?>">Connectez-vous</a>.</p>
