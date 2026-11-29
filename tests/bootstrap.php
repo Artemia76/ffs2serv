@@ -138,3 +138,22 @@ function last_mail(string $storage, string $to = ''): string
     }
     return '';
 }
+
+/**
+ * Remplace la section anti_bot de la configuration du portail.
+ * Le serveur de test (SAPI cli-server) garde config.php en OPcache et ne le revérifie que toutes les
+ * opcache.revalidate_freq secondes : date unique dans le futur (fichier jamais mis en cache) puis attente.
+ */
+function set_anti_bot(array $values, bool $wait = true): void
+{
+    static $bump = 0;
+    $file = \Ffs2\Core\Config::path();
+    $config = require $file;
+    $config['anti_bot'] = $values;
+    \Ffs2\Core\Config::write($file, $config);
+    touch($file, time() + 60 + ++$bump);
+    clearstatcache(true, $file);
+    if ($wait) {
+        sleep((int) ini_get('opcache.revalidate_freq') + 1);
+    }
+}

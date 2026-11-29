@@ -8,6 +8,9 @@
         <?= $view->partial('partials/errors', ['errors' => $errors]) ?>
         <form method="post" action="<?= e(url('/register')) ?>" class="form">
             <?= csrf_field() ?>
+            <div class="hp" aria-hidden="true">
+                <label>Site web (laisser vide) <input name="website" value="" tabindex="-1" autocomplete="off"></label>
+            </div>
             <label>Indicatif (callsign)
                 <input name="callsign" value="<?= e($old['callsign'] ?? '') ?>" required minlength="2" maxlength="32"
                        pattern="[A-Za-z_éèà][A-Za-z0-9_.\-éèà]{1,31}" autocomplete="username" autofocus>

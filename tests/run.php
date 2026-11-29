@@ -47,6 +47,9 @@ try {
     check_equal([], $errors, 'installation complète');
     check(Installer::install(['db_prefix' => 'x']) !== [], 'installeur verrouillé après installation');
 
+    // protections anti-robot allégées pour les tests (chaque test les réactive au besoin, voir set_anti_bot)
+    set_anti_bot(['min_seconds' => 0], false);
+
     // e-mails et données de travail isolés dans le dossier temporaire
     $app = App::boot(Config::load());
     $storage = $work . '/storage';

@@ -80,6 +80,20 @@ check_equal(5, (int) $app->db()->fetchValue("SELECT COUNT(*) FROM {users} WHERE 
 $app->db()->execute("DELETE FROM {users} WHERE callsign LIKE 'Farm%'");
 $app->db()->execute('DELETE FROM {login_attempts}');
 
+// champ piège et délai minimal : rejet silencieux (réponse identique à un succès, aucun compte)
+$robot = new Browser($base);
+$robot->get('/register');
+check(str_contains($robot->body, 'name="website"'), 'inscription : champ piège présent');
+$robot->post('/register', ['callsign' => 'Robot1', 'email' => 'robot1@example.org', 'password' => 'robot-password',
+    'password_confirmation' => 'robot-password', 'website' => 'http://spam.example']);
+check($robot->status === 303 && $app->users()->findByCallsign('Robot1') === null, 'inscription : champ piège rempli, aucun compte créé');
+set_anti_bot(['min_seconds' => 30]);
+$robot->get('/register');
+$robot->post('/register', ['callsign' => 'Robot2', 'email' => 'robot2@example.org', 'password' => 'robot-password', 'password_confirmation' => 'robot-password']);
+check($robot->status === 303 && $app->users()->findByCallsign('Robot2') === null, 'inscription : formulaire envoyé trop vite, aucun compte créé');
+set_anti_bot(['min_seconds' => 0]);
+$app->db()->execute('DELETE FROM {login_attempts}');
+
 // administration
 check_equal(403, $alpha->get('/admin')->status, 'administration refusée à un pilote');
 $admin = new Browser($base);

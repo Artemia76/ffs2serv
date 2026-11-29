@@ -21,6 +21,8 @@ final class AuthController extends Controller
         if ($this->app->auth()->user() !== null) {
             $this->redirect('/profile');
         }
+        // heure d'affichage du formulaire : un humain met plusieurs secondes à le remplir
+        $this->app->session()->set('register_shown_at', time());
         $this->page('auth/register', [
             'title' => 'Inscription',
             'errors' => $errors,
@@ -37,6 +39,13 @@ final class AuthController extends Controller
         }
         $callsign = Request::post('callsign');
         $email = Request::post('email');
+        $bot = $this->botSuspicion();
+        if ($bot !== null) {
+            // rejet silencieux : même réponse qu'une inscription réussie, pour ne pas renseigner le robot
+            error_log((string) preg_replace('/[\x00-\x1f\x7f]/', '?', "FFS2play inscription refusée ($bot) : " . Request::ip() . " $callsign <$email>"));
+            $this->flash('success', "Compte créé ! Un e-mail de validation a été envoyé à $email : cliquez sur le lien qu'il contient pour activer votre compte.");
+            $this->redirect('/login');
+        }
         try {
             [$errors, $userId] = $this->service()->register($callsign, $email, Request::raw('password'), Request::raw('password_confirmation'), Request::ip());
         } catch (\RuntimeException $e) {
@@ -56,6 +65,20 @@ final class AuthController extends Controller
         $this->app->auth()->login($this->app->users()->find((int) $userId));
         $this->flash('success', 'Bienvenue ! Votre compte est actif : suivez les indications ci-dessous pour connecter ffs2play.');
         $this->redirect('/profile');
+    }
+
+    /** Raison de soupçonner un robot (champ piège rempli, formulaire envoyé trop vite), sinon null */
+    private function botSuspicion(): ?string
+    {
+        if (Request::post('website') !== '') {
+            return 'champ piège';
+        }
+        $shownAt = (int) $this->app->session()->get('register_shown_at', 0);
+        $minSeconds = (int) $this->app->config()->get('anti_bot.min_seconds', 3);
+        if ($minSeconds > 0 && time() - $shownAt < $minSeconds) {
+            return 'envoi trop rapide';
+        }
+        return null;
     }
 
     public function loginForm(string $error = '', string $login = ''): void
