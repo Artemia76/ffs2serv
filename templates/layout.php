@@ -16,7 +16,9 @@ $active = fn (string $prefix) => ($prefix === '/' ? $path === '/' : str_starts_w
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title !== '' ? "$title · $site" : $site) ?></title>
     <meta name="description" content="<?= e($app->settings()->get('site_description')) ?>">
-    <link rel="icon" href="<?= e(asset('img/plane.svg')) ?>" type="image/svg+xml">
+    <link rel="icon" href="<?= e(asset('img/favicon-32.png')) ?>" type="image/png" sizes="32x32">
+    <link rel="icon" href="<?= e(asset('img/favicon.svg')) ?>" type="image/svg+xml" sizes="any">
+    <link rel="apple-touch-icon" href="<?= e(asset('img/apple-touch-icon.png')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <?php if (!empty($withMap)): ?>
         <link rel="stylesheet" href="<?= e(asset('vendor/leaflet/leaflet.css')) ?>">
@@ -26,7 +28,7 @@ $active = fn (string $prefix) => ($prefix === '/' ? $path === '/' : str_starts_w
 <header class="topbar">
     <div class="topbar-inner">
         <a class="brand" href="<?= e(url('/')) ?>">
-            <img src="<?= e(asset('img/plane.svg')) ?>" alt="" width="28" height="28">
+            <img src="<?= e(asset('img/icon.svg')) ?>" alt="" width="32" height="32">
             <span><?= e($site) ?></span>
         </a>
         <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu">
