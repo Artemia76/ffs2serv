@@ -169,6 +169,8 @@
         var pilots = data.pilots.filter(visible);
         renderTabs(data);
         renderTable(pilots);
+        // la largeur de la carte dépend de celle du tableau
+        map.invalidateSize({ pan: false });
         renderMap(pilots);
         var online = document.getElementById('stat-online');
         if (online) { online.textContent = String(data.pilots.length); }
