@@ -2,6 +2,7 @@
 /*
  * Membres en ligne sur Discord : lecture du widget, cache, API et réglages (aucun accès réseau).
  */
+use Ffs2\Core\PrivateFile;
 use Ffs2\Domain\DiscordWidget;
 
 echo "discord\n";
@@ -27,8 +28,7 @@ check(!DiscordWidget::validId('../x') && !DiscordWidget::validId(''), 'identifia
 
 $guild = '123456789012345678';
 $file = $storage . "/cache/discord-$guild.json";
-@mkdir(dirname($file), 0750, true);
-$cache = static fn (int $checked, int $fetched, ?array $data) => file_put_contents($file, json_encode(['checked_at' => time() - $checked, 'fetched_at' => time() - $fetched, 'widget' => $data]));
+$cache = static fn (int $checked, int $fetched, ?array $data) => PrivateFile::write($file, json_encode(['checked_at' => time() - $checked, 'fetched_at' => time() - $fetched, 'widget' => $data]));
 $offline = new DiscordWidget($storage . '/cache', $guild, 'http://127.0.0.1:9');
 check_equal(null, $offline->online(), 'cache : Discord injoignable sans cache');
 $cache(120, 120, $widget);

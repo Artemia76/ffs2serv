@@ -3,6 +3,7 @@
  * Mises à jour (contrat docs/contracts/update-api.md) : choix des releases et des paquets, API /api/update.
  * Les releases GitHub viennent de tests/fixtures (aucun accès réseau).
  */
+use Ffs2\Core\PrivateFile;
 use Ffs2\Domain\AssetMatcher;
 use Ffs2\Domain\ReleaseCatalog;
 
@@ -66,17 +67,16 @@ check_equal('xffs2play_2_2_0.zip', AssetMatcher::choose($xffs2play[0], ['app' =>
 $cacheDir = $storage . '/cache';
 $offline = new ReleaseCatalog($cacheDir, '', 'http://127.0.0.1:9');
 check_equal(null, $offline->releases('ffs2play'), 'cache : GitHub injoignable sans cache');
-@mkdir($cacheDir, 0750, true);
 foreach (['ffs2play' => $ffs2play, 'xffs2play' => $xffs2play] as $name => $releases) {
-    file_put_contents("$cacheDir/releases-$name.json", json_encode(['checked_at' => time() - 3600, 'fetched_at' => time() - 3600, 'releases' => $releases]));
+    PrivateFile::write("$cacheDir/releases-$name.json", json_encode(['checked_at' => time() - 3600, 'fetched_at' => time() - 3600, 'releases' => $releases]));
 }
 check_equal('2.5.1', $offline->releases('ffs2play')[0]['version'] ?? null, 'cache : périmé mais servi si GitHub ne répond pas');
 check(!$offline->refresh('ffs2play'), 'cache : rafraîchissement en échec signalé');
-check(json_decode(file_get_contents("$cacheDir/releases-ffs2play.json"), true)['checked_at'] >= time() - 5, 'cache : nouvel essai reporté');
+check(json_decode((string) PrivateFile::read("$cacheDir/releases-ffs2play.json"), true)['checked_at'] >= time() - 5, 'cache : nouvel essai reporté');
 
 // API, sur un cache à jour : le serveur de test ne doit pas appeler GitHub
 foreach (['ffs2play' => $ffs2play, 'xffs2play' => $xffs2play] as $name => $releases) {
-    file_put_contents("$cacheDir/releases-$name.json", json_encode(['checked_at' => time(), 'fetched_at' => time(), 'releases' => $releases]));
+    PrivateFile::write("$cacheDir/releases-$name.json", json_encode(['checked_at' => time(), 'fetched_at' => time(), 'releases' => $releases]));
 }
 $api = static function (string $base, array $params): array {
     $browser = (new Browser($base))->get('/api/update?' . http_build_query($params));

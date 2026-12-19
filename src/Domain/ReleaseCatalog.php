@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Ffs2\Domain;
 
+use Ffs2\Core\PrivateFile;
+
 /**
  * Releases GitHub de ffs2play et xffs2play, gardées en cache dans storage/cache (contrat update-api.md).
  * GitHub n'est interrogé qu'une fois toutes les 10 minutes par dépôt ; s'il ne répond pas, le cache périmé sert.
@@ -123,19 +125,12 @@ final class ReleaseCatalog
 
     private function readCache(string $app): ?array
     {
-        $data = json_decode((string) @file_get_contents($this->cacheFile($app)), true);
+        $data = json_decode((string) PrivateFile::read($this->cacheFile($app)), true);
         return is_array($data) && isset($data['releases'], $data['checked_at']) ? $data : null;
     }
 
     private function writeCache(string $app, array $cache): void
     {
-        if (!is_dir($this->cacheDir) && !@mkdir($this->cacheDir, 0750, true) && !is_dir($this->cacheDir)) {
-            error_log('FFS2play : dossier de cache impossible à créer : ' . $this->cacheDir);
-            return;
-        }
-        $tmp = $this->cacheFile($app) . '.' . bin2hex(random_bytes(4));
-        if (@file_put_contents($tmp, json_encode($cache, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) !== false) {
-            rename($tmp, $this->cacheFile($app));
-        }
+        PrivateFile::write($this->cacheFile($app), (string) json_encode($cache, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 }
