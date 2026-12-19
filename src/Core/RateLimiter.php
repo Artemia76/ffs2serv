@@ -45,7 +45,21 @@ final class RateLimiter
         }
     }
 
-    /** Succès : on efface les échecs de l'identifiant */
+    /**
+     * Identifiants actuellement bloqués par leurs propres échecs (sans compter les blocages par adresse IP).
+     * @return string[] en minuscules
+     */
+    public function blockedIdentifiers(string $scope): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT identifier FROM {login_attempts} WHERE scope = :scope AND attempted_at >= :since
+             GROUP BY identifier HAVING COUNT(*) >= :max',
+            ['scope' => $scope, 'since' => now_utc(-$this->window), 'max' => $this->maxPerIdentifier]
+        );
+        return array_map(fn (array $row) => mb_strtolower($row['identifier']), $rows);
+    }
+
+    /** Efface les échecs de l'identifiant (connexion réussie ou déblocage par un administrateur) */
     public function clear(string $scope, string $identifier): void
     {
         $this->db->execute(

@@ -1,5 +1,5 @@
 <?php
-/** @var array $users */ /** @var string $term */ /** @var int $page */ /** @var int $pages */ /** @var int $total */ /** @var ?int $me */
+/** @var array $users */ /** @var string $term */ /** @var int $page */ /** @var int $pages */ /** @var int $total */ /** @var ?int $me */ /** @var int[] $blocked */
 $statusLabels = ['pending' => 'en attente', 'active' => 'actif', 'banned' => 'suspendu'];
 ?>
 <header class="page-header"><h1>Membres <span class="muted">(<?= $total ?>)</span></h1></header>
@@ -18,13 +18,16 @@ $statusLabels = ['pending' => 'en attente', 'active' => 'actif', 'banned' => 'su
             <tr>
                 <td><a href="<?= e(url('/pilots/' . rawurlencode($u['callsign']))) ?>"><?= e($u['callsign']) ?></a></td>
                 <td><?= e($u['email']) ?><?= $u['email_verified_at'] === null ? ' <span class="badge offline">non vérifié</span>' : '' ?></td>
-                <td><?= e($statusLabels[$u['status']] ?? $u['status']) ?></td>
+                <td><?= e($statusLabels[$u['status']] ?? $u['status']) ?><?= in_array((int) $u['id'], $blocked, true) ? ' <span class="badge offline" title="Trop d\'échecs de connexion : déblocage automatique en 15 minutes au plus">connexion bloquée</span>' : '' ?></td>
                 <td><?= $u['role'] === 'admin' ? '<span class="badge">admin</span>' : 'pilote' ?></td>
                 <td><?= e(format_datetime($u['created_at'], 'd/m/Y')) ?></td>
                 <td><?= e(format_datetime($u['last_login_at'])) ?></td>
                 <td class="actions">
                     <form method="post" action="<?= e(url('/admin/users/' . $u['id'])) ?>" class="inline">
                         <?= csrf_field() ?>
+                        <?php if (in_array((int) $u['id'], $blocked, true)): ?>
+                            <button class="button small" name="action" value="unblock">Débloquer</button>
+                        <?php endif; ?>
                         <?php if ($u['status'] === 'pending'): ?>
                             <button class="button small" name="action" value="activate">Activer</button>
                             <button class="button ghost small" name="action" value="resend">Renvoyer le lien</button>
