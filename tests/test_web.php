@@ -160,6 +160,31 @@ $admin->post('/login', ['login' => 'admin@example.org', 'password' => 'admin-pas
 check_equal(200, $admin->get('/admin')->status, "administration accessible à l'admin (connexion par e-mail)");
 $charlieId = (int) $app->db()->fetchValue("SELECT id FROM {users} WHERE callsign = 'Charlie'");
 $admin->get('/admin/users');
+
+// déblocage d'un membre après trop d'échecs (ffs2play, site par indicatif, site par e-mail)
+check(!str_contains($admin->body, 'value="unblock"'), 'admin : pas de bouton Débloquer sans blocage');
+$charlieEmail = $app->users()->find((int) $charlieId)['email'];
+$limiter = $app->limiter();
+foreach ([['client', 'Charlie'], ['web', 'Charlie'], ['web', $charlieEmail], ['client', 'Bravo_2']] as [$scope, $login]) {
+    for ($i = 0; $i < 5; $i++) {
+        $limiter->hit($scope, "127.0.1.$i", $login);
+    }
+}
+check($limiter->tooManyAttempts('client', '127.0.0.9', 'Charlie'), 'ffs2play : indicatif bloqué après 5 échecs');
+$admin->get('/admin/users?q=Charlie');
+check(str_contains($admin->body, 'value="unblock"') && str_contains($admin->body, 'connexion bloquée'), 'admin : membre bloqué signalé');
+$alpha->get('/profile');
+$alpha->post('/admin/users/' . $charlieId, ['action' => 'unblock']);
+check($limiter->tooManyAttempts('client', '127.0.0.9', 'Charlie'), 'déblocage refusé à un pilote');
+$admin->get('/admin/users?q=Charlie');
+$admin->post('/admin/users/' . $charlieId, ['action' => 'unblock']);
+check(!$limiter->tooManyAttempts('client', '127.0.0.9', 'Charlie') && !$limiter->tooManyAttempts('web', '127.0.0.9', 'Charlie')
+    && !$limiter->tooManyAttempts('web', '127.0.0.9', $charlieEmail), 'admin : membre débloqué (ffs2play et site)');
+check($limiter->tooManyAttempts('client', '127.0.0.9', 'Bravo_2'), 'admin : les autres membres restent bloqués');
+check(!str_contains($admin->get('/admin/users?q=Charlie')->body, 'value="unblock"'), 'admin : bouton Débloquer retiré après déblocage');
+$app->db()->execute('DELETE FROM {login_attempts}');
+$admin->get('/admin/users');
+
 $admin->post('/admin/users/' . $charlieId, ['action' => 'ban']);
 check_equal('banned', $app->db()->fetchValue('SELECT status FROM {users} WHERE id = :id', ['id' => $charlieId]), 'admin : suspension d\'un compte');
 check_equal(303, $charlie->get('/profile')->status, 'un compte suspendu perd sa session');

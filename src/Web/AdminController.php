@@ -55,9 +55,11 @@ final class AdminController extends Controller
         $term = Request::query('q');
         $page = max(1, (int) Request::query('page', '1'));
         $total = $users->countSearch($term);
+        $members = $users->search($term, self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE);
         $this->page('admin/users', [
             'title' => 'Membres',
-            'users' => $users->search($term, self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE),
+            'users' => $members,
+            'blocked' => $this->blockedMembers($members),
             'term' => $term,
             'page' => $page,
             'pages' => max(1, (int) ceil($total / self::PAGE_SIZE)),
@@ -66,7 +68,28 @@ final class AdminController extends Controller
         ]);
     }
 
-    /** Actions sur un compte : activate, ban, unban, admin, pilot, resend, delete */
+    /**
+     * Membres dont la connexion est bloquée par trop d'échecs, avec ffs2play (indicatif) ou sur le site
+     * (indicatif ou e-mail).
+     * @return int[] identifiants des comptes
+     */
+    private function blockedMembers(array $members): array
+    {
+        $limiter = $this->app->limiter();
+        $client = $limiter->blockedIdentifiers('client');
+        $web = $limiter->blockedIdentifiers('web');
+        $blocked = [];
+        foreach ($members as $member) {
+            $callsign = mb_strtolower($member['callsign']);
+            if (in_array($callsign, $client, true) || in_array($callsign, $web, true)
+                || in_array(mb_strtolower($member['email']), $web, true)) {
+                $blocked[] = (int) $member['id'];
+            }
+        }
+        return $blocked;
+    }
+
+    /** Actions sur un compte : activate, ban, unban, unblock, admin, pilot, resend, delete */
     public function user(string $id): void
     {
         $this->checkCsrf();
@@ -89,6 +112,13 @@ final class AdminController extends Controller
                 break;
             case 'unban':
                 $users->update((int) $target['id'], ['status' => 'active']);
+                break;
+            case 'unblock':
+                $limiter = $this->app->limiter();
+                $limiter->clear('client', $target['callsign']);
+                $limiter->clear('web', $target['callsign']);
+                $limiter->clear('web', $target['email']);
+                $this->flash('success', "Connexion de {$target['callsign']} débloquée.");
                 break;
             case 'admin':
             case 'pilot':
