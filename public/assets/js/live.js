@@ -45,10 +45,10 @@
 
     function icon(pilot) {
         var heading = pilot.position ? pilot.position.heading : 0;
-        var html = '<img src="' + root.dataset.icon + '" alt="" style="transform: rotate(' + heading + 'deg)">';
+        var html = '<img src="' + (pilot.me ? root.dataset.iconMe : root.dataset.icon) + '" alt="" style="transform: rotate(' + heading + 'deg)">';
         return L.divIcon({
             className: 'plane-icon' + (pilot.me ? ' me' : '') + (pilot.position && pilot.position.on_ground ? ' ground' : ''),
-            html: html, iconSize: [28, 28], iconAnchor: [14, 14]
+            html: html, iconSize: [36, 36], iconAnchor: [18, 18]
         });
     }
 
@@ -141,7 +141,7 @@
                 markers[key].setLatLng(latlng).setIcon(icon(pilot)).setTooltipContent(tooltip(pilot));
             } else {
                 markers[key] = L.marker(latlng, { icon: icon(pilot), title: key })
-                    .bindTooltip(tooltip(pilot), { direction: 'top', offset: [0, -12] }).addTo(map);
+                    .bindTooltip(tooltip(pilot), { direction: 'top', offset: [0, -16] }).addTo(map);
             }
             var trail = (pilot.trail || []).concat([latlng]);
             if (trails[key]) {

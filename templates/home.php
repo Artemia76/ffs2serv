@@ -19,7 +19,8 @@
          data-pilot-url="<?= e(url('/pilots/')) ?>"
          data-tiles="<?= e($tiles['url']) ?>"
          data-attribution="<?= e($tiles['attribution']) ?>"
-         data-icon="<?= e(asset('img/plane.svg')) ?>">
+         data-icon="<?= e(asset('img/plane.svg')) ?>"
+         data-icon-me="<?= e(asset('img/plane-me.svg')) ?>">
     <div class="tabs" id="live-tabs" role="tablist"></div>
     <div class="live-grid">
         <div id="live-map" class="map" aria-label="Carte des pilotes"></div>
