@@ -62,7 +62,9 @@ $active = fn (string $prefix) => ($prefix === '/' ? $path === '/' : str_starts_w
 </main>
 <footer class="footer">
     <p><?= e($site) ?> · propulsé par <a href="https://github.com/Artemia76/ffs2play">FFS2play</a>, logiciel libre GPLv3
-        · <a href="https://discord.gg/ZpfUVh9MHn" rel="noopener">Discord FFS2play</a></p>
+        <?php if ($app->settings()->get('discord_invite') !== ''): ?>
+            · <a href="<?= e($app->settings()->get('discord_invite')) ?>" rel="noopener">Discord <?= e($site) ?></a>
+        <?php endif; ?></p>
 </footer>
 <?php if (!empty($withMap)): ?>
     <script src="<?= e(asset('vendor/leaflet/leaflet.js')) ?>"></script>

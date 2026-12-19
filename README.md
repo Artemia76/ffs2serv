@@ -95,6 +95,13 @@ Les réglages `anti_bot` vont dans `config/config.php` (voir `config/config.exam
 des domaines jetables, remplacer les lignes non commentées du fichier par `disposable_email_blocklist.conf` du dépôt source.
 Le widget ALTCHA (MIT) est copié dans `public/assets/vendor/altcha/` (version dans `VERSION`).
 
+## Discord
+
+La page d'accueil liste les membres en ligne du serveur Discord (nom, statut, salon vocal, activité), relus au plus
+une fois par minute. Le **widget** doit être activé dans Discord (Paramètres du serveur › Widget) ; aucun jeton ni bot.
+Le lien d'invitation et l'identifiant du serveur se règlent dans **Administration › Réglages** (vide : masqué).
+Les visiteurs ne contactent jamais Discord : c'est le portail qui lit le widget, et les avatars ne sont pas affichés.
+
 ## Fonctionnement
 
 | Client → `action.php` | Rôle |

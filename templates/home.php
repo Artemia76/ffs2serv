@@ -1,5 +1,5 @@
 <?php
-/** @var array $stats */ /** @var array $latest */ /** @var ?array $user */ /** @var array $tiles */
+/** @var array $stats */ /** @var array $latest */ /** @var ?array $user */ /** @var array $tiles */ /** @var array $discord */
 ?>
 <section class="hero">
     <div>
@@ -35,6 +35,19 @@
         </div>
     </div>
 </section>
+
+<?php if ($discord['enabled']): ?>
+    <section class="card" id="discord" data-api="<?= e(url('/api/discord')) ?>">
+        <div class="discord-header">
+            <h2>Sur Discord <span class="badge online" id="discord-count" hidden></span></h2>
+            <?php if ($discord['invite'] !== ''): ?>
+                <a class="button small" href="<?= e($discord['invite']) ?>" rel="noopener">Rejoindre le Discord</a>
+            <?php endif; ?>
+        </div>
+        <ul class="discord-members" id="discord-members"></ul>
+        <p class="muted small" id="discord-message">Chargement…</p>
+    </section>
+<?php endif; ?>
 
 <?php if ($user === null): ?>
     <section class="card cta">

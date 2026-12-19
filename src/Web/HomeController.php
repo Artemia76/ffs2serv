@@ -22,9 +22,17 @@ final class HomeController extends Controller
             'latest' => $stats->latestFlights(),
             'user' => $this->app->auth()->user(),
             'tiles' => ['url' => $settings->get('tile_url'), 'attribution' => $settings->get('tile_attribution')],
+            'discord' => ['enabled' => $settings->get('discord_guild_id') !== '', 'invite' => $settings->get('discord_invite')],
             'withMap' => true,
-            'scripts' => ['js/live.js'],
+            'scripts' => ['js/live.js', 'js/discord.js'],
         ]);
+    }
+
+    /** GET /api/discord : membres en ligne sur le serveur Discord */
+    public function discord(): void
+    {
+        $widget = $this->app->discord()->online();
+        $this->json(['available' => $widget !== null] + ($widget ?? ['online' => 0, 'members' => []]));
     }
 
     /**
