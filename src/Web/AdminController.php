@@ -8,6 +8,7 @@ use Ffs2\Core\Migrator;
 use Ffs2\Core\Request;
 use Ffs2\Core\Settings;
 use Ffs2\Domain\AssetMatcher;
+use Ffs2\Domain\DiscordWidget;
 use Ffs2\Domain\FlightTracker;
 use Ffs2\Domain\ServerRepository;
 use Ffs2\Domain\SlotRepository;
@@ -169,6 +170,12 @@ final class AdminController extends Controller
             if (isset($values[$name]) && $values[$name] !== '' && AssetMatcher::parseVersion($values[$name]) === null) {
                 unset($values[$name]);
             }
+        }
+        if (($values['discord_guild_id'] ?? '') !== '' && !DiscordWidget::validId($values['discord_guild_id'])) {
+            unset($values['discord_guild_id']);
+        }
+        if (($values['discord_invite'] ?? '') !== '' && !DiscordWidget::validInvite($values['discord_invite'])) {
+            unset($values['discord_invite']);
         }
         $this->app->settings()->save($values);
         $this->flash('success', 'Réglages enregistrés.');

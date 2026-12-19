@@ -5,6 +5,7 @@ namespace Ffs2\Core;
 
 use Ffs2\Auth\Auth;
 use Ffs2\Auth\UserRepository;
+use Ffs2\Domain\DiscordWidget;
 use Ffs2\Domain\KeyManager;
 use Ffs2\Domain\ReleaseCatalog;
 
@@ -123,6 +124,16 @@ final class App
             $this->config->storageDir() . '/cache',
             (string) $this->config->get('github.token', ''),
             (string) $this->config->get('github.api', 'https://api.github.com')
+        );
+    }
+
+    /** Membres en ligne sur le serveur Discord (page d'accueil) */
+    public function discord(): DiscordWidget
+    {
+        return new DiscordWidget(
+            $this->config->storageDir() . '/cache',
+            $this->settings()->get('discord_guild_id'),
+            (string) $this->config->get('discord.api', 'https://discord.com/api')
         );
     }
 

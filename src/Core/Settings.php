@@ -27,6 +27,9 @@ final class Settings
         'smtp_pass' => '',
         'tile_url' => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         'tile_attribution' => '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        // serveur Discord : lien d'invitation (pied de page, accueil) et identifiant (membres en ligne) ; vide : masqué
+        'discord_invite' => 'https://discord.gg/ZpfUVh9MHn',
+        'discord_guild_id' => '1562872159662116928',
         // versions en dessous desquelles la mise à jour est obligatoire (vide : jamais)
         'update_min_version_ffs2play' => '',
         'update_min_version_xffs2play' => '',

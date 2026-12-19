@@ -61,6 +61,16 @@ $checked = fn (string $name) => $settings->bool($name) ? ' checked' : '';
     </section>
 
     <section class="card">
+        <h2>Discord</h2>
+        <div class="grid two">
+            <label>Lien d'invitation <input type="url" name="discord_invite" value="<?= e($settings->get('discord_invite')) ?>" placeholder="https://discord.gg/…"></label>
+            <label>Identifiant du serveur <input name="discord_guild_id" value="<?= e($settings->get('discord_guild_id')) ?>" inputmode="numeric" pattern="\d{17,20}"></label>
+        </div>
+        <p class="muted small">Les membres en ligne s'affichent sur la page d'accueil si le widget est activé dans Discord
+            (Paramètres du serveur › Widget › Activer le widget du serveur). Champ vide : élément masqué.</p>
+    </section>
+
+    <section class="card">
         <h2>Mises à jour</h2>
         <div class="grid two">
             <label>FFS2play : obligatoire en dessous de <input name="update_min_version_ffs2play" value="<?= e($settings->get('update_min_version_ffs2play')) ?>" placeholder="ex. 2.5.0" pattern="\d+\.\d+\.\d+"></label>

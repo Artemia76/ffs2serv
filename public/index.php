@@ -51,6 +51,7 @@ $updates = new UpdateController($app);
 
 $router->get('/', [$home, 'index']);
 $router->get('/api/live', [$home, 'live']);
+$router->get('/api/discord', [$home, 'discord']);
 $router->get('/api/update', [$updates, 'check']);
 $router->get('/telechargements', [$updates, 'downloads']);
 
