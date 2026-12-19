@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Ffs2\Domain;
 
+use Ffs2\Core\PrivateFile;
+
 /**
  * Membres en ligne du serveur Discord, lus dans le widget public du serveur (aucun jeton nécessaire) et gardés
  * en cache dans storage/cache. Le widget doit être activé : Paramètres du serveur Discord › Widget.
@@ -92,19 +94,12 @@ final class DiscordWidget
 
     private function readCache(): ?array
     {
-        $data = json_decode((string) @file_get_contents($this->cacheFile()), true);
+        $data = json_decode((string) PrivateFile::read($this->cacheFile()), true);
         return is_array($data) && isset($data['checked_at'], $data['fetched_at']) && array_key_exists('widget', $data) ? $data : null;
     }
 
     private function writeCache(array $cache): void
     {
-        if (!is_dir($this->cacheDir) && !@mkdir($this->cacheDir, 0750, true) && !is_dir($this->cacheDir)) {
-            error_log('FFS2play : dossier de cache impossible à créer : ' . $this->cacheDir);
-            return;
-        }
-        $tmp = $this->cacheFile() . '.' . bin2hex(random_bytes(4));
-        if (@file_put_contents($tmp, json_encode($cache, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) !== false) {
-            rename($tmp, $this->cacheFile());
-        }
+        PrivateFile::write($this->cacheFile(), (string) json_encode($cache, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 }

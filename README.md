@@ -59,8 +59,8 @@ l'installeur le détecte automatiquement.
 
 Copiez **le contenu de `public/`** à la racine web, et à côté les dossiers `src/`, `templates/`, `database/`
 et `config/` (disposition « à plat »). Le portail le détecte tout seul. Dans ce cas, tout ce qui est secret est
-stocké dans des fichiers PHP (`config/config.php`, `config/keys/*.php`) : une requête web les exécute sans rien
-afficher. Ne copiez pas `tests/`, `docker/` ni `bin/` sur un tel hébergement.
+stocké dans des fichiers PHP (`config/config.php`, `config/keys/*.php`, données de `storage/`) : une requête web les
+exécute sans rien afficher. Ne copiez pas `tests/`, `docker/` ni `bin/` sur un tel hébergement.
 
 ### Connecter ffs2play
 
