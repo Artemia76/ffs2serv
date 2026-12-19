@@ -61,7 +61,8 @@ $active = fn (string $prefix) => ($prefix === '/' ? $path === '/' : str_starts_w
     <?= $content ?>
 </main>
 <footer class="footer">
-    <p><?= e($site) ?> · propulsé par <a href="https://github.com/Artemia76/ffs2play">FFS2play</a>, logiciel libre GPLv3</p>
+    <p><?= e($site) ?> · propulsé par <a href="https://github.com/Artemia76/ffs2play">FFS2play</a>, logiciel libre GPLv3
+        · <a href="https://discord.gg/ZpfUVh9MHn" rel="noopener">Discord FFS2play</a></p>
 </footer>
 <?php if (!empty($withMap)): ?>
     <script src="<?= e(asset('vendor/leaflet/leaflet.js')) ?>"></script>
