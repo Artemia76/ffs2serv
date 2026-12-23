@@ -26,6 +26,8 @@ $invite = strpos($home->body, 'Rejoignez les pilotes');
 $mapAt = strpos($home->body, 'id="live-map"');
 $listAt = strpos($home->body, 'id="live-table"');
 check($invite !== false && $invite < $mapAt && $mapAt < $listAt, 'accueil : invitation, puis carte, puis liste des pilotes');
+check(str_contains($home->body, 'assets/img/favicon-96.png"') && str_contains($home->body, 'assets/img/favicon.svg"'), 'icône du site : adresses fixes, sans version');
+check(str_starts_with((new Browser($base))->get('/favicon.ico')->body, "\0\0\1\0"), 'icône du site : /favicon.ico');
 
 $live = json_decode((new Browser($base))->get('/api/live')->body, true);
 check(is_array($live) && $live['servers'][0]['name'] === 'Public' && $live['pilots'] === [], '/api/live : serveur public, aucun pilote');

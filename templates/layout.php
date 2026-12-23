@@ -16,9 +16,10 @@ $active = fn (string $prefix) => ($prefix === '/' ? $path === '/' : str_starts_w
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title !== '' ? "$title · $site" : $site) ?></title>
     <meta name="description" content="<?= e($app->settings()->get('site_description')) ?>">
-    <link rel="icon" href="<?= e(asset('img/favicon-32.png')) ?>" type="image/png" sizes="32x32">
-    <link rel="icon" href="<?= e(asset('img/favicon.svg')) ?>" type="image/svg+xml" sizes="any">
-    <link rel="apple-touch-icon" href="<?= e(asset('img/apple-touch-icon.png')) ?>">
+    <?php /* adresses fixes, sans ?v= : les moteurs de recherche gardent l'icône par adresse */ ?>
+    <link rel="icon" href="<?= e(asset('img/favicon-96.png', false)) ?>" type="image/png" sizes="96x96">
+    <link rel="icon" href="<?= e(asset('img/favicon.svg', false)) ?>" type="image/svg+xml" sizes="any">
+    <link rel="apple-touch-icon" href="<?= e(asset('img/apple-touch-icon.png', false)) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <?php if (!empty($withMap)): ?>
         <link rel="stylesheet" href="<?= e(asset('vendor/leaflet/leaflet.css')) ?>">
