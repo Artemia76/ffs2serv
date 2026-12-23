@@ -169,7 +169,7 @@
         var pilots = data.pilots.filter(visible);
         renderTabs(data);
         renderTable(pilots);
-        // la largeur de la carte dépend de celle du tableau
+        // un tableau plus long peut faire apparaître la barre de défilement, qui rétrécit la carte
         map.invalidateSize({ pan: false });
         renderMap(pilots);
         var online = document.getElementById('stat-online');
