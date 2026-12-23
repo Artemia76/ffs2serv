@@ -22,6 +22,10 @@ function register_pilot(string $base, string $storage, string $callsign, string 
 $home = (new Browser($base))->get('/');
 check_equal(200, $home->status, 'accueil');
 check(str_contains($home->body, 'Pilotes en direct') && str_contains($home->body, 'Portail de test'), 'accueil : titre et nom du site');
+$invite = strpos($home->body, 'Rejoignez les pilotes');
+$mapAt = strpos($home->body, 'id="live-map"');
+$listAt = strpos($home->body, 'id="live-table"');
+check($invite !== false && $invite < $mapAt && $mapAt < $listAt, 'accueil : invitation, puis carte, puis liste des pilotes');
 
 $live = json_decode((new Browser($base))->get('/api/live')->body, true);
 check(is_array($live) && $live['servers'][0]['name'] === 'Public' && $live['pilots'] === [], '/api/live : serveur public, aucun pilote');
@@ -52,6 +56,8 @@ check_equal(303, $alpha->status, 'validation e-mail : redirection');
 $alpha->follow();
 check(str_contains($alpha->body, 'Connecter ffs2play') && str_contains($alpha->body, $base), 'profil : aide de connexion ffs2play avec l\'URL du site');
 check_equal(303, (new Browser($base))->get('/verify?token=' . $token[1])->status, 'lien de validation à usage unique');
+$alpha->get('/');
+check(str_contains($alpha->body, 'id="live-map"') && !str_contains($alpha->body, 'Rejoignez les pilotes'), 'accueil : pas d\'invitation pour un pilote connecté');
 
 // CSRF
 $alpha->get('/profile');

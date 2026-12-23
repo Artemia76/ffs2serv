@@ -6,7 +6,7 @@ le multijoueur pair à pair pour MSFS, Prepar3D, FSX, X-Plane et FlightGear.
 - **Comptes pilotes** : inscription avec validation par e-mail et protections anti-robot (voir plus bas),
   connexion, mot de passe oublié. Le logiciel ffs2play se connecte avec l'indicatif et le mot de passe du site.
 - **En direct** : carte (OpenStreetMap) et tableau des pilotes connectés, par serveur, rafraîchis toutes les 5 s.
-- **Serveurs** publics ou privés (membres acceptés par leur propriétaire), **mode global**, **équipes**.
+- **Serveurs** publics ou privés (membres acceptés par leur propriétaire ; leurs pilotes en vol restent visibles sur la carte), **mode global**, **équipes**.
 - **Profil** : choix du serveur, historique des vols (détectés automatiquement du décollage à l'atterrissage,
   avec leur trace), heures de vol et de connexion, appareils et simulateurs favoris, profil public.
 - **Back-office** : membres (activation, suspension, rôles), pilotes connectés (déconnexion), serveurs, équipes,

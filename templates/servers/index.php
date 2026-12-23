@@ -31,7 +31,7 @@
             <?= csrf_field() ?>
             <label>Nom <input name="name" required minlength="3" maxlength="64"></label>
             <label>Description <input name="description" maxlength="500"></label>
-            <label class="checkbox"><input type="checkbox" name="is_private" value="1"> Privé (réservé aux membres que vous acceptez)</label>
+            <label class="checkbox"><input type="checkbox" name="is_private" value="1"> Privé (réservé aux membres que vous acceptez ; ses pilotes en vol restent visibles sur la carte publique)</label>
             <button type="submit" class="button">Créer</button>
         </form>
     </section>

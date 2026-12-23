@@ -39,6 +39,10 @@
         return node;
     }
 
+    function serverLabel(name, isPrivate) {
+        return name + (isPrivate ? ' 🔒' : '');
+    }
+
     function visible(pilot) {
         return currentTab === 'all' || String(pilot.server_id) === currentTab;
     }
@@ -59,7 +63,7 @@
             lines.push(p.altitude.toLocaleString('fr-FR') + ' ft · ' + p.gs + ' kt · cap ' + p.heading + '°');
         }
         if (pilot.phase) { lines.push(PHASES[pilot.phase] || pilot.phase); }
-        lines.push(pilot.server + (pilot.team ? ' · équipe ' + pilot.team : ''));
+        lines.push(serverLabel(pilot.server, pilot.server_private) + (pilot.team ? ' · équipe ' + pilot.team : ''));
         return lines.map(function (line) {
             var div = document.createElement('div');
             div.textContent = line;
@@ -72,7 +76,7 @@
         tabs.textContent = '';
         var total = data.pilots.length;
         var entries = [{ id: 'all', label: 'Tous', count: total }].concat(data.servers.map(function (s) {
-            return { id: String(s.id), label: s.name + (s.private ? ' 🔒' : ''), count: s.pilots };
+            return { id: String(s.id), label: serverLabel(s.name, s.private), count: s.pilots };
         }));
         entries.forEach(function (entry) {
             var button = el('button', 'tab', entry.label + ' ');
@@ -94,7 +98,7 @@
         if (!pilots.length) {
             var row = el('tr');
             var cell = el('td', 'muted', 'Aucun pilote connecté pour le moment.');
-            cell.colSpan = 7;
+            cell.colSpan = 8;
             row.appendChild(cell);
             tbody.appendChild(row);
             return;
@@ -115,6 +119,7 @@
             row.appendChild(el('td', '', p ? p.gs + ' kt' : '—'));
             row.appendChild(el('td', '', p ? p.heading + '°' : '—'));
             row.appendChild(el('td', '', pilot.sim || '—'));
+            row.appendChild(el('td', '', serverLabel(pilot.server, pilot.server_private)));
             if (p) {
                 row.classList.add('clickable');
                 row.addEventListener('click', function (event) {
@@ -169,7 +174,7 @@
         var pilots = data.pilots.filter(visible);
         renderTabs(data);
         renderTable(pilots);
-        // la largeur de la carte dépend de celle du tableau
+        // un tableau plus long peut faire apparaître la barre de défilement, qui rétrécit la carte
         map.invalidateSize({ pan: false });
         renderMap(pilots);
         var online = document.getElementById('stat-online');

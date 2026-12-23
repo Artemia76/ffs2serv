@@ -1,18 +1,19 @@
 <?php
 /** @var array $stats */ /** @var array $latest */ /** @var ?array $user */ /** @var array $tiles */ /** @var array $discord */
 ?>
-<section class="hero">
-    <div>
-        <h1>Pilotes en direct</h1>
-        <p class="muted">Positions mises à jour toutes les 5 secondes par les clients ffs2play connectés.</p>
-    </div>
-    <ul class="stats">
-        <li><strong id="stat-online"><?= (int) $stats['online'] ?></strong><span>en ligne</span></li>
-        <li><strong><?= (int) $stats['pilots'] ?></strong><span>pilotes inscrits</span></li>
-        <li><strong><?= (int) $stats['flights_today'] ?></strong><span>vols aujourd'hui</span></li>
-        <li><strong><?= (int) $stats['flight_hours'] ?></strong><span>heures de vol</span></li>
-    </ul>
-</section>
+<?php if ($user === null): ?>
+    <section class="card cta">
+        <h2>Rejoignez les pilotes</h2>
+        <p>Créez un compte, installez <a href="<?= e(url('/telechargements')) ?>">ffs2play</a> et volez à plusieurs
+            sur MSFS, Prepar3D, FSX, X-Plane ou FlightGear, en pair à pair.</p>
+        <p><a class="button" href="<?= e(url('/register')) ?>">Créer un compte</a> <a class="button ghost" href="<?= e(url('/login')) ?>">Se connecter</a></p>
+    </section>
+<?php endif; ?>
+
+<header class="page-header">
+    <h1>Pilotes en direct</h1>
+    <p class="muted">Positions mises à jour toutes les 5 secondes par les clients ffs2play connectés.</p>
+</header>
 
 <section class="live" id="live"
          data-api="<?= e(url('/api/live')) ?>"
@@ -22,19 +23,24 @@
          data-icon="<?= e(asset('img/plane.svg')) ?>"
          data-icon-me="<?= e(asset('img/plane-me.svg')) ?>">
     <div class="tabs" id="live-tabs" role="tablist"></div>
-    <div class="live-grid">
-        <div id="live-map" class="map" aria-label="Carte des pilotes"></div>
-        <div class="card table-card">
-            <table class="table" id="live-table">
-                <thead>
-                <tr><th>Pilote</th><th>Appareil</th><th>Phase</th><th>Alt.</th><th>Vit.</th><th>Cap</th><th>Simulateur</th></tr>
-                </thead>
-                <tbody><tr><td colspan="7" class="muted">Chargement…</td></tr></tbody>
-            </table>
-            <p class="muted small" id="live-updated"></p>
-        </div>
+    <div id="live-map" class="map" aria-label="Carte des pilotes"></div>
+    <div class="card table-card">
+        <table class="table" id="live-table">
+            <thead>
+            <tr><th>Pilote</th><th>Appareil</th><th>Phase</th><th>Alt.</th><th>Vit.</th><th>Cap</th><th>Simulateur</th><th>Serveur</th></tr>
+            </thead>
+            <tbody><tr><td colspan="8" class="muted">Chargement…</td></tr></tbody>
+        </table>
+        <p class="muted small" id="live-updated"></p>
     </div>
 </section>
+
+<ul class="stats">
+    <li><strong id="stat-online"><?= (int) $stats['online'] ?></strong><span>en ligne</span></li>
+    <li><strong><?= (int) $stats['pilots'] ?></strong><span>pilotes inscrits</span></li>
+    <li><strong><?= (int) $stats['flights_today'] ?></strong><span>vols aujourd'hui</span></li>
+    <li><strong><?= (int) $stats['flight_hours'] ?></strong><span>heures de vol</span></li>
+</ul>
 
 <?php if ($discord['enabled']): ?>
     <section class="card" id="discord" data-api="<?= e(url('/api/discord')) ?>">
@@ -46,15 +52,6 @@
         </div>
         <ul class="discord-members" id="discord-members"></ul>
         <p class="muted small" id="discord-message">Chargement…</p>
-    </section>
-<?php endif; ?>
-
-<?php if ($user === null): ?>
-    <section class="card cta">
-        <h2>Rejoignez les pilotes</h2>
-        <p>Créez un compte, installez <a href="<?= e(url('/telechargements')) ?>">ffs2play</a> et volez à plusieurs
-            sur MSFS, Prepar3D, FSX, X-Plane ou FlightGear, en pair à pair.</p>
-        <p><a class="button" href="<?= e(url('/register')) ?>">Créer un compte</a> <a class="button ghost" href="<?= e(url('/login')) ?>">Se connecter</a></p>
     </section>
 <?php endif; ?>
 
