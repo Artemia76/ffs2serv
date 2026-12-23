@@ -79,7 +79,7 @@ $isOwner = $user !== null && (int) $server['owner_id'] === (int) $user['id'];
             <label>Nom <input name="name" value="<?= e($server['name']) ?>" required minlength="3" maxlength="64"></label>
             <label>Description <input name="description" value="<?= e($server['description']) ?>" maxlength="500"></label>
             <?php if (!(int) $server['is_default']): ?>
-                <label class="checkbox"><input type="checkbox" name="is_private" value="1"<?= (int) $server['is_private'] ? ' checked' : '' ?>> Privé</label>
+                <label class="checkbox"><input type="checkbox" name="is_private" value="1"<?= (int) $server['is_private'] ? ' checked' : '' ?>> Privé (réservé aux membres que vous acceptez ; ses pilotes en vol restent visibles sur la carte publique)</label>
             <?php endif; ?>
             <button type="submit" class="button">Enregistrer</button>
         </form>

@@ -102,9 +102,10 @@ check_equal(['Alpha'], array_keys(whazzup($update)), 'serveur privé : Alpha ne 
 $updateB = live_update($base, $keyBravo, 45.7, 5.0, 0, 'Taxiway', 1);
 check_equal(['Bravo_2'], array_keys(whazzup($updateB)), 'serveur public : Bravo ne voit plus Alpha');
 $anonymous = json_decode((new Browser($base))->get('/api/live')->body, true);
-check_equal(['Bravo_2'], array_column($anonymous['pilots'], 'callsign'), '/api/live : pilotes des serveurs privés masqués aux visiteurs');
-$member = json_decode($bravo->get('/api/live')->body, true);
-check_equal(['Alpha', 'Bravo_2'], array_column($member['pilots'], 'callsign'), '/api/live : visibles par les membres du serveur privé');
+check_equal(['Alpha', 'Bravo_2'], array_column($anonymous['pilots'], 'callsign'), '/api/live : pilotes des serveurs privés visibles par les visiteurs');
+check_equal([true, false], array_column($anonymous['pilots'], 'server_private'), '/api/live : serveur privé signalé pour chaque pilote');
+$privateServer = array_values(array_filter($anonymous['servers'], fn ($s) => $s['id'] === $serverId))[0] ?? null;
+check($privateServer !== null && $privateServer['private'] === true && $privateServer['pilots'] === 1, '/api/live : serveur privé listé avec ses pilotes');
 
 // mode global : les pilotes en mode global se voient entre serveurs
 $alpha->get('/profile');

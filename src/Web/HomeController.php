@@ -36,25 +36,23 @@ final class HomeController extends Controller
     }
 
     /**
-     * GET /api/live : pilotes connectés et serveurs visibles par le visiteur.
+     * GET /api/live : pilotes connectés et serveurs, privés compris : le trafic est public pour tous
+     * les visiteurs ; seul l'accès à un serveur privé (voler, membres, vols enregistrés) est réservé à ses membres.
      * Aucune adresse IP n'est jamais exposée.
      */
     public function live(): void
     {
         $db = $this->app->db();
         $viewer = $this->app->auth()->user();
-        $servers = new ServerRepository($db);
-        $visible = [];
-        foreach ($servers->all() as $server) {
-            if ($servers->canJoin($server, $viewer)) {
-                $visible[(int) $server['id']] = [
-                    'id' => (int) $server['id'],
-                    'name' => $server['name'],
-                    'private' => (bool) $server['is_private'],
-                    'default' => (bool) $server['is_default'],
-                    'pilots' => 0,
-                ];
-            }
+        $servers = [];
+        foreach ((new ServerRepository($db))->all() as $server) {
+            $servers[(int) $server['id']] = [
+                'id' => (int) $server['id'],
+                'name' => $server['name'],
+                'private' => (bool) $server['is_private'],
+                'default' => (bool) $server['is_default'],
+                'pilots' => 0,
+            ];
         }
 
         $pilots = [];
@@ -63,10 +61,10 @@ final class HomeController extends Controller
         $userIds = [];
         foreach ($online as $row) {
             $serverId = (int) $row['server_id'];
-            if (!isset($visible[$serverId])) {
+            if (!isset($servers[$serverId])) {
                 continue;
             }
-            $visible[$serverId]['pilots']++;
+            $servers[$serverId]['pilots']++;
             $userIds[] = (int) $row['user_id'];
             $hasPosition = $row['latitude'] !== null;
             $pilots[(int) $row['user_id']] = [
@@ -74,6 +72,7 @@ final class HomeController extends Controller
                 'me' => $viewer !== null && (int) $viewer['id'] === (int) $row['user_id'],
                 'server_id' => $serverId,
                 'server' => $row['server_name'],
+                'server_private' => (bool) $row['is_private'],
                 'global' => (bool) $row['global_mode'],
                 'team' => $row['team_name'],
                 'leader' => $row['team'],
@@ -112,7 +111,7 @@ final class HomeController extends Controller
 
         $this->json([
             'generated_at' => now_utc(),
-            'servers' => array_values($visible),
+            'servers' => array_values($servers),
             'pilots' => array_values($pilots),
         ]);
     }

@@ -27,9 +27,9 @@
     <div class="card table-card">
         <table class="table" id="live-table">
             <thead>
-            <tr><th>Pilote</th><th>Appareil</th><th>Phase</th><th>Alt.</th><th>Vit.</th><th>Cap</th><th>Simulateur</th></tr>
+            <tr><th>Pilote</th><th>Appareil</th><th>Phase</th><th>Alt.</th><th>Vit.</th><th>Cap</th><th>Simulateur</th><th>Serveur</th></tr>
             </thead>
-            <tbody><tr><td colspan="7" class="muted">Chargement…</td></tr></tbody>
+            <tbody><tr><td colspan="8" class="muted">Chargement…</td></tr></tbody>
         </table>
         <p class="muted small" id="live-updated"></p>
     </div>
