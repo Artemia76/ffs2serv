@@ -51,6 +51,36 @@ check($parse('0.00000', '0.00000') === null, 'position 0,0 ignorée');
 check($parse('0.00041', '0.01397') === null, 'position des menus de MSFS ignorée');
 check($parse('0.05000', '9.45000') !== null && $parse('5.60000', '-0.17000') !== null, "positions réelles sur l'équateur ou le méridien 0 acceptées");
 
+// migration 0005 : vols enregistrés avant que ces positions ne soient ignorées
+$old = function (array $dep, ?array $arr, array $points) use ($db, $userId, $serverId): int {
+    $id = (int) $db->insert('flights', ['user_id' => $userId, 'server_id' => $serverId, 'aircraft' => 'Ancien', 'status' => 'completed',
+        'started_at' => now_utc(-7200), 'ended_at' => now_utc(-3600), 'updated_at' => now_utc(-3600), 'distance_nm' => 100,
+        'dep_latitude' => $dep[0], 'dep_longitude' => $dep[1], 'arr_latitude' => $arr[0] ?? null, 'arr_longitude' => $arr[1] ?? null]);
+    foreach ($points as [$lat, $lon]) {
+        $db->insert('track_points', ['user_id' => $userId, 'flight_id' => $id, 'latitude' => $lat, 'longitude' => $lon, 'recorded_at' => now_utc(-5000)]);
+    }
+    return $id;
+};
+$menu = [0.0004, 0.014];
+$middle = $old([45, 5], [46, 6], [[45, 5], $menu, [46, 6]]);
+$badDeparture = $old($menu, [46, 6], [$menu, [45.5, 5.5], [46, 6]]);
+$badArrival = $old([45, 5], $menu, [[45, 5], [45.5, 5.5], $menu]);
+$noFlight = $old($menu, $menu, [$menu]);
+$equator = $old([0.05, 9.45], [5.6, -0.17], [[0.05, 9.45], [5.6, -0.17]]);
+$row = fn (int $id) => $db->fetch('SELECT * FROM {flights} WHERE id = :id', ['id' => $id]);
+$count = fn (int $id) => (int) $db->fetchValue('SELECT COUNT(*) FROM {track_points} WHERE flight_id = :id', ['id' => $id]);
+$before = [$row($middle), $row($equator)];
+$db->execute("DELETE FROM {schema_migrations} WHERE version = '0005_null_positions'");
+check_equal(['0005_null_positions'], (new \Ffs2\Core\Migrator($db))->migrate(), 'migration 0005 appliquée');
+check($count($middle) === 2 && $count($equator) === 2, 'migration 0005 : seuls les points des menus sont retirés');
+check_equal($before, [$row($middle), $row($equator)], 'migration 0005 : vols au départ et à l\'arrivée réels inchangés');
+$fixed = $row($badDeparture);
+check($fixed['status'] === 'completed' && (float) $fixed['dep_latitude'] === 45.5 && (float) $fixed['dep_longitude'] === 5.5, 'migration 0005 : départ = premier point réel');
+$fixed = $row($badArrival);
+check($fixed['status'] === 'aborted' && $fixed['arr_latitude'] === null && $fixed['arr_longitude'] === null, 'migration 0005 : arrivée dans les menus, vol interrompu');
+check($row($noFlight) === null, 'migration 0005 : faux vol supprimé');
+$db->execute("DELETE FROM {flights} WHERE aircraft = 'Ancien'");
+
 // pages
 $bravo->get('/profile');
 check(str_contains($bravo->body, 'Cessna 172') && str_contains($bravo->body, 'terminé'), 'profil : historique des vols');
