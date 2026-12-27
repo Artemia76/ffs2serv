@@ -12,6 +12,10 @@ use PDOStatement;
  */
 final class Database
 {
+    /** Code MySQL / MariaDB d'un interblocage : la transaction entière a été annulée */
+    private const DEADLOCK = 1213;
+    private const MAX_TRIES = 5;
+
     private PDO $pdo;
 
     public function __construct(array $config)
@@ -110,16 +114,28 @@ final class Database
         return $this->execute("UPDATE {{$table}} SET $set WHERE $where", $params + $whereParams);
     }
 
+    /**
+     * Exécute $callback dans une transaction. Rejouée si la base l'annule pour un interblocage (deux pilotes qui se
+     * connectent au même instant) : $callback ne doit donc agir que sur la base.
+     */
     public function transaction(callable $callback): mixed
     {
-        $this->pdo->beginTransaction();
-        try {
-            $result = $callback($this);
-            $this->pdo->commit();
-            return $result;
-        } catch (\Throwable $e) {
-            $this->pdo->rollBack();
-            throw $e;
+        for ($try = 1; ; $try++) {
+            $this->pdo->beginTransaction();
+            try {
+                $result = $callback($this);
+                $this->pdo->commit();
+                return $result;
+            } catch (\Throwable $e) {
+                if ($this->pdo->inTransaction()) {
+                    $this->pdo->rollBack();
+                }
+                $deadlock = $e instanceof \PDOException && (int) ($e->errorInfo[1] ?? 0) === self::DEADLOCK;
+                if (!$deadlock || $try >= self::MAX_TRIES) {
+                    throw $e;
+                }
+                usleep(random_int(5000, 30000) * $try);
+            }
         }
     }
 
