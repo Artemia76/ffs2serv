@@ -51,3 +51,23 @@ check(str_contains($bravo->body, 'Cessna 172') && str_contains($bravo->body, 'te
 check_equal(200, $bravo->get('/flights/' . $flight['id'])->status, "détail d'un vol avec sa trace");
 check(str_contains($bravo->body, 'data-track="[[45'), 'détail du vol : points de trace transmis à la carte');
 check(str_contains((new Browser($base))->get('/')->body, 'Cessna 172'), 'accueil : derniers vols');
+
+// derniers vols de l'accueil : tous les serveurs (privés compris) ou un seul
+$privateId = (new \Ffs2\Domain\ServerRepository($db))->create('Vols privés', '', true, null);
+$privateFlight = $db->insert('flights', [
+    'user_id' => (int) $db->fetchValue("SELECT id FROM {users} WHERE callsign = 'Alpha'"), 'server_id' => $privateId,
+    'aircraft' => 'Rafale', 'status' => 'completed', 'started_at' => now_utc(-3600), 'ended_at' => now_utc(-60),
+    'updated_at' => now_utc(-60), 'dep_latitude' => 45, 'dep_longitude' => 5,
+]);
+$visitor = new Browser($base);
+check(str_contains($visitor->get('/')->body, 'Rafale'), 'accueil : vol sur serveur privé affiché');
+$all = $visitor->get('/api/flights')->body;
+check(str_contains($all, 'Rafale') && str_contains($all, 'Cessna 172') && !str_contains($all, '<html'), '/api/flights : tous les serveurs');
+$one = $visitor->get('/api/flights?server=' . $privateId)->body;
+check(str_contains($one, 'Rafale') && !str_contains($one, 'Cessna 172'), '/api/flights : serveur privé seul');
+$one = $visitor->get('/api/flights?server=' . $serverId)->body;
+check(!str_contains($one, 'Rafale') && str_contains($one, 'Cessna 172'), '/api/flights : serveur public seul');
+check(str_contains($visitor->get('/api/flights?server=999999')->body, 'Aucun vol'), '/api/flights : serveur sans vol');
+check(!str_contains($all, '/flights/' . $privateFlight . '"'), 'vol privé : pas de lien vers la trace pour un visiteur');
+check_equal(404, $visitor->get('/flights/' . $privateFlight)->status, 'vol privé : trace toujours réservée aux membres');
+check(str_contains($alpha->get('/api/flights')->body, '/flights/' . $privateFlight . '"'), 'vol privé : lien présent pour son pilote');

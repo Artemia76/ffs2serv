@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Ffs2\Web;
 
+use Ffs2\Core\Request;
 use Ffs2\Domain\ServerRepository;
 use Ffs2\Domain\SlotRepository;
 use Ffs2\Domain\StatsService;
@@ -16,15 +17,35 @@ final class HomeController extends Controller
     {
         $stats = new StatsService($this->app->db());
         $settings = $this->app->settings();
+        $user = $this->app->auth()->user();
         $this->page('home', [
             'title' => '',
             'stats' => $stats->global(),
             'latest' => $stats->latestFlights(),
-            'user' => $this->app->auth()->user(),
+            'visible' => (new ServerRepository($this->app->db()))->visibleIds($user),
+            'user' => $user,
             'tiles' => ['url' => $settings->get('tile_url'), 'attribution' => $settings->get('tile_attribution')],
             'discord' => ['enabled' => $settings->get('discord_guild_id') !== '', 'invite' => $settings->get('discord_invite')],
             'withMap' => true,
             'scripts' => ['js/live.js', 'js/discord.js'],
+        ]);
+    }
+
+    /**
+     * GET /api/flights[?server=ID] : derniers vols (fragment HTML) de tous les serveurs, privés compris, ou d'un seul.
+     * Comme pour /api/live, la liste est publique ; la trace d'un vol privé reste réservée aux membres.
+     */
+    public function flights(): void
+    {
+        $db = $this->app->db();
+        $user = $this->app->auth()->user();
+        $server = Request::query('server');
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo $this->app->view()->partial('partials/latest_flights', [
+            'latest' => (new StatsService($db))->latestFlights($server === '' ? null : (int) $server),
+            'visible' => (new ServerRepository($db))->visibleIds($user),
+            'user' => $user,
         ]);
     }
 
@@ -37,7 +58,7 @@ final class HomeController extends Controller
 
     /**
      * GET /api/live : pilotes connectés et serveurs, privés compris : le trafic est public pour tous
-     * les visiteurs ; seul l'accès à un serveur privé (voler, membres, vols enregistrés) est réservé à ses membres.
+     * les visiteurs ; seul l'accès à un serveur privé (voler, membres, trace des vols enregistrés) est réservé à ses membres.
      * Aucune adresse IP n'est jamais exposée.
      */
     public function live(): void

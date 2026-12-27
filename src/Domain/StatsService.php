@@ -90,16 +90,19 @@ final class StatsService
         ];
     }
 
-    /** Derniers vols terminés, tous pilotes (accueil) */
-    public function latestFlights(int $limit = 8): array
+    /** Derniers vols terminés, tous pilotes (accueil) : tous les serveurs, privés compris, ou un seul */
+    public function latestFlights(?int $serverId = null, int $limit = 8): array
     {
+        $filter = $serverId === null ? '' : ' AND f.server_id = :server';
+        $params = $serverId === null ? [] : ['server' => $serverId];
         return $this->db->fetchAll(
-            "SELECT f.*, u.callsign, TIMESTAMPDIFF(SECOND, f.started_at, f.ended_at) AS duration
+            "SELECT f.*, u.callsign, s.name AS server_name, COALESCE(s.is_private, 0) AS server_private,
+                    TIMESTAMPDIFF(SECOND, f.started_at, f.ended_at) AS duration
              FROM {flights} f JOIN {users} u ON u.id = f.user_id
              LEFT JOIN {servers} s ON s.id = f.server_id
-             WHERE f.status = 'completed' AND COALESCE(s.is_private, 0) = 0
+             WHERE f.status = 'completed'$filter
              ORDER BY f.ended_at DESC LIMIT :limit",
-            ['limit' => $limit]
+            $params + ['limit' => $limit]
         );
     }
 }

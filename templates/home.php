@@ -1,5 +1,5 @@
 <?php
-/** @var array $stats */ /** @var array $latest */ /** @var ?array $user */ /** @var array $tiles */ /** @var array $discord */
+/** @var array $stats */ /** @var array $latest */ /** @var int[] $visible */ /** @var ?array $user */ /** @var array $tiles */ /** @var array $discord */
 ?>
 <?php if ($user === null): ?>
     <section class="card cta">
@@ -55,22 +55,9 @@
     </section>
 <?php endif; ?>
 
-<?php if ($latest): ?>
-    <section class="card">
-        <h2>Derniers vols</h2>
-        <table class="table">
-            <thead><tr><th>Pilote</th><th>Appareil</th><th>Arrivée</th><th>Durée</th><th>Distance</th></tr></thead>
-            <tbody>
-            <?php foreach ($latest as $flight): ?>
-                <tr>
-                    <td><a href="<?= e(url('/pilots/' . rawurlencode($flight['callsign']))) ?>"><?= e($flight['callsign']) ?></a></td>
-                    <td><?= e($flight['aircraft'] ?: '—') ?></td>
-                    <td><a href="<?= e(url('/flights/' . $flight['id'])) ?>"><?= e(format_datetime($flight['ended_at'])) ?></a></td>
-                    <td><?= e(format_duration($flight['duration'])) ?></td>
-                    <td><?= e(number_format((float) $flight['distance_nm'], 0, ',', ' ')) ?> NM</td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </section>
-<?php endif; ?>
+<section class="card">
+    <h2>Derniers vols</h2>
+    <div id="latest-flights" data-api="<?= e(url('/api/flights')) ?>" aria-live="polite">
+        <?= $view->partial('partials/latest_flights', ['latest' => $latest, 'visible' => $visible, 'user' => $user]) ?>
+    </div>
+</section>

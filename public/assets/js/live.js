@@ -1,6 +1,6 @@
 /*
  * Page d'accueil : pilotes en direct (carte Leaflet + tableau), rafraîchis toutes les 5 secondes
- * à partir de GET /api/live.
+ * à partir de GET /api/live. L'onglet choisi filtre aussi les derniers vols (GET /api/flights), relus chaque minute.
  */
 (function () {
     'use strict';
@@ -11,6 +11,7 @@
     }
 
     var REFRESH = 5000;
+    var FLIGHTS_REFRESH = 60000;
     var PHASES = {
         IDLE: 'À l\'arrêt', Boarding: 'Embarquement', Pushback: 'Repoussage', Taxiway: 'Roulage',
         Takeoff: 'Décollage', Climb: 'Montée', Cruise: 'Croisière', Mission: 'Mission', InFlight: 'En vol',
@@ -87,6 +88,7 @@
             button.addEventListener('click', function () {
                 currentTab = entry.id;
                 render(lastData);
+                loadFlights();
             });
             tabs.appendChild(button);
         });
@@ -201,5 +203,33 @@
             });
     }
 
+    var flights = document.getElementById('latest-flights');
+    var flightsTimer = null;
+
+    function loadFlights() {
+        if (!flights) { return; }
+        clearTimeout(flightsTimer);
+        var tab = currentTab;
+        fetch(flights.dataset.api + (tab === 'all' ? '' : '?server=' + encodeURIComponent(tab)), { credentials: 'same-origin' })
+            .then(function (response) {
+                if (!response.ok) { throw new Error('HTTP ' + response.status); }
+                return response.text();
+            })
+            .then(function (html) {
+                // réponse tardive d'un onglet quitté entre-temps : ignorée (fragment échappé par le portail)
+                if (tab === currentTab) { flights.innerHTML = html; }
+            })
+            .catch(function () {
+                // pas de vols d'un autre onglet sous l'onglet choisi
+                if (tab === currentTab) { flights.textContent = 'Liste des vols indisponible, nouvelle tentative…'; }
+            })
+            .finally(function () {
+                if (tab !== currentTab) { return; }
+                clearTimeout(flightsTimer);
+                flightsTimer = setTimeout(loadFlights, document.hidden ? FLIGHTS_REFRESH * 5 : FLIGHTS_REFRESH);
+            });
+    }
+
     refresh();
+    if (flights) { flightsTimer = setTimeout(loadFlights, FLIGHTS_REFRESH); }
 })();
