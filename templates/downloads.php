@@ -24,10 +24,10 @@ $size = static fn (int $bytes) => number_format($bytes / 1048576, 1, ',', ' ') .
 <?php foreach ($apps as $app => $channels): ?>
     <section class="card">
         <h2><?= e($titles[$app]) ?></h2>
-        <?php if ($channels['stable'] === null && $channels['beta'] === null): ?>
+        <?php if ($channels['stable'] === null): ?>
             <p class="muted">Aucune version publiée pour le moment.</p>
         <?php endif; ?>
-        <?php foreach (['stable' => 'Version stable', 'beta' => 'Version beta'] as $channel => $heading): ?>
+        <?php foreach (['stable' => 'Version stable'] as $channel => $heading): ?>
             <?php $release = $channels[$channel]; if ($release === null) { continue; } ?>
             <h3><?= e($heading) ?> <?= e($release['version']) ?>
                 <span class="muted small">du <?= e(format_datetime($release['published'], 'd/m/Y')) ?></span></h3>

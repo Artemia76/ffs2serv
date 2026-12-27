@@ -112,7 +112,9 @@ $app->settings()->save(['update_min_version_ffs2play' => '']);
 
 // pages
 $page = (new Browser($base))->get('/telechargements');
-check($page->status === 200 && str_contains($page->body, 'ffs2play_2.5.0-1+debian13_amd64.deb') && str_contains($page->body, 'Version beta'), 'page de téléchargement');
+check($page->status === 200 && str_contains($page->body, 'ffs2play_2.5.0-1+debian13_amd64.deb')
+    && str_contains($page->body, 'Version stable'), 'page de téléchargement');
+check(!str_contains($page->body, 'Version beta') && !str_contains($page->body, '2.5.1'), 'page de téléchargement : beta non montrée');
 check(!str_contains($page->body, '2.6.0') && !str_contains($page->body, 'notes.txt'), 'page de téléchargement : ni draft ni fichier inconnu');
 $page = $admin->get('/admin/releases');
 check($page->status === 200 && str_contains($page->body, 'notes.txt') && str_contains($page->body, 'nom non reconnu'), 'admin : releases et fichiers ignorés');

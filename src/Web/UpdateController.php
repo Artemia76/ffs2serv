@@ -77,20 +77,14 @@ final class UpdateController extends Controller
         $this->json($response);
     }
 
-    /** GET /telechargements : dernières versions stable et beta de chaque logiciel */
+    /** GET /telechargements : dernière version stable de chaque logiciel (la beta n'est proposée que par l'API, au canal beta) */
     public function downloads(): void
     {
         $catalog = $this->app->releases();
         $apps = [];
         foreach (AssetMatcher::APPS as $app) {
             $releases = $catalog->releases($app) ?? [];
-            $stable = AssetMatcher::latest($releases, 'stable');
-            $beta = AssetMatcher::latest($releases, 'beta');
-            $apps[$app] = [
-                'stable' => $stable,
-                // la beta n'est montrée que si elle est plus récente que la stable
-                'beta' => $beta !== null && $beta['prerelease'] ? $beta : null,
-            ];
+            $apps[$app] = ['stable' => AssetMatcher::latest($releases, 'stable')];
         }
         $this->page('downloads', ['title' => 'Téléchargements', 'apps' => $apps]);
     }
