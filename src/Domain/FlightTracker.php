@@ -25,6 +25,8 @@ final class FlightTracker
     private const MIN_DISTANCE_NM = 2.0;
     private const TRACK_INTERVAL = 60;
     private const TRACK_DISTANCE_NM = 1.0;
+    /** Demi-côté, en degrés, de la zone autour de 0,0 (pleine mer) où une position n'est pas réelle */
+    private const NULL_ZONE = 0.1;
 
     public function __construct(private Database $db)
     {
@@ -32,13 +34,13 @@ final class FlightTracker
 
     /**
      * Normalise les champs XML du client ; null si la position est inexploitable
-     * (simulateur non connecté : 0,0)
+     * (simulateur non connecté : 0,0 ; menus de MSFS : avion garé tout près, vers 0.0004,0.014)
      */
     public static function parse(\SimpleXMLElement $node, bool $full): ?array
     {
         $lat = (float) str_replace(',', '.', (string) $node->latitude);
         $lon = (float) str_replace(',', '.', (string) $node->longitude);
-        if ($lat < -90 || $lat > 90 || $lon < -180 || $lon > 180 || (abs($lat) < 0.0001 && abs($lon) < 0.0001)) {
+        if ($lat < -90 || $lat > 90 || $lon < -180 || $lon > 180 || (abs($lat) < self::NULL_ZONE && abs($lon) < self::NULL_ZONE)) {
             return null;
         }
         $data = [

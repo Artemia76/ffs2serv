@@ -45,6 +45,12 @@ $db->execute("UPDATE {flights} SET updated_at = :old WHERE user_id = :u AND stat
 $tracker->purge();
 check_equal(1, (int) $db->fetchValue("SELECT COUNT(*) FROM {flights} WHERE user_id = :u AND status = 'aborted'", ['u' => $userId]), 'vol abandonné marqué interrompu');
 
+// positions hors vol : simulateur absent (0,0) ou dans les menus de MSFS (tout près de 0,0)
+$parse = fn (string $lat, string $lon) => FlightTracker::parse(new SimpleXMLElement("<atc><latitude>$lat</latitude><longitude>$lon</longitude></atc>"), false);
+check($parse('0.00000', '0.00000') === null, 'position 0,0 ignorée');
+check($parse('0.00041', '0.01397') === null, 'position des menus de MSFS ignorée');
+check($parse('0.05000', '9.45000') !== null && $parse('5.60000', '-0.17000') !== null, "positions réelles sur l'équateur ou le méridien 0 acceptées");
+
 // pages
 $bravo->get('/profile');
 check(str_contains($bravo->body, 'Cessna 172') && str_contains($bravo->body, 'terminé'), 'profil : historique des vols');
