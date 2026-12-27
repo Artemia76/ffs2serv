@@ -28,6 +28,9 @@ return [
     //     'altcha_max' => 100000,    // difficulté du défi ALTCHA (nombre maximal à trouver par le navigateur)
     //     'check_dns' => true,       // refuse les adresses dont le domaine ne reçoit pas de courrier
     // ],
+    // serveurs STUN où les clients découvrent leur port UDP public (valeurs par défaut indiquées ; [] = désactivé) ;
+    // deux au moins, pour reconnaître un NAT symétrique. Ils voient l'adresse IP des pilotes.
+    // 'stun_servers' => ['stun.l.google.com:19302', 'stun.cloudflare.com:3478'],
     // jeton GitHub facultatif (lecture des releases publiques : relève la limite de 60 requêtes / heure)
     // 'github' => ['token' => ''],
     // chemins facultatifs

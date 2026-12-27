@@ -15,11 +15,15 @@ use Ffs2\Domain\SlotRepository;
  *   verify     → authentification avec le compte du site, ouverture du slot, liste des pilotes
  *   liveupdate → toutes les 30 s : maintien du slot, position, liste des pilotes
  *   atc        → toutes les 5 s : position (carte temps réel)
- *   addr       → après verify puis toutes les 30 s, en IPv4 puis en IPv6 forcés : adresse observée de chaque famille
+ *   addr       → après verify puis toutes les 30 s, en IPv4 puis en IPv6 forcés : adresse observée de chaque famille,
+ *                et port UDP public découvert par le client (fiche 0015)
  *   logout     → fermeture du slot
  */
 final class ClientController
 {
+    /** Serveurs STUN par défaut : deux opérateurs différents, pour reconnaître un NAT symétrique (fiche 0015) */
+    private const STUN_SERVERS = ['stun.l.google.com:19302', 'stun.cloudflare.com:3478'];
+
     private SlotRepository $slots;
     private FlightTracker $tracker;
 
@@ -157,6 +161,10 @@ final class ClientController
         $response->set('loginStatus', 1);
         $response->set('key', $key);
         $response->set('atc', 1);
+        $stun = (array) $this->app->config()->get('stun_servers', self::STUN_SERVERS);
+        if ($stun !== []) {
+            $response->set('stun', implode(',', $stun));
+        }
         $slot = $this->slots->findByUser((int) $user['id']);
         $response->setWhazzup($this->slots->whazzup($slot, $aesKey));
     }
@@ -198,7 +206,9 @@ final class ClientController
     {
         $slot = $this->slots->findByKey(trim((string) $xml->switch->key));
         if ($slot !== null) {
-            $this->slots->touchAddress((int) $slot['user_id'], $ip);
+            $extPort = filter_var(trim((string) $xml->addr->ext_port), FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 0, 'max_range' => 65535]]);
+            $this->slots->touchAddress((int) $slot['user_id'], $ip, $extPort === false ? null : $extPort);
         }
     }
 

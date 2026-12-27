@@ -29,7 +29,7 @@ final class XmlResponse
         $this->fields[$name] = (string) $value;
     }
 
-    /** @param array<int, array{name: string, ip: string, local_ip: string, port: int|string, lastupdate: string, team?: ?string}> $players */
+    /** @param array<int, array{name: string, ip: string, local_ip: string, port: int|string, ext_port?: int, lastupdate: string, team?: ?string}> $players */
     public function setWhazzup(array $players): void
     {
         $this->whazzup = $players;
@@ -74,6 +74,9 @@ final class XmlResponse
                 }
                 $xml->writeAttribute('local_ip', (string) $player['local_ip']);
                 $xml->writeAttribute('port', (string) $player['port']);
+                if (!empty($player['ext_port'])) {
+                    $xml->writeAttribute('ext_port', (string) $player['ext_port']);
+                }
                 $xml->writeAttribute('lastupdate', (string) $player['lastupdate']);
                 if (!empty($player['team'])) {
                     $xml->writeAttribute('team', (string) $player['team']);

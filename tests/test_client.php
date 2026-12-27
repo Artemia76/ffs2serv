@@ -162,6 +162,33 @@ direct_request($app, 'addr', str_repeat('0', 32), '', '203.0.113.9');
 $slot6 = $app->db()->fetch("SELECT s.* FROM {slots} s JOIN {users} u ON u.id = s.user_id WHERE u.callsign = 'Bravo_2'");
 check_equal('198.51.100.7', $slot6['ip'], 'addr : clé inconnue sans effet');
 
+// port UDP public (fiche 0015)
+$bravoSeen = fn () => whazzup(direct_request($app, 'liveupdate', $key6, '', '2001:db8::2'))['Bravo_2'];
+$sendPort = fn (string $port) => direct_request($app, 'addr', $key6, "<addr><ext_port>$port</ext_port></addr>", '198.51.100.7');
+check_equal('stun.l.google.com:19302,stun.cloudflare.com:3478', (string) $login6->stun, 'verify : serveurs STUN');
+check(!isset($both['ext_port']), 'Whazzup : pas de ext_port tant que le client ne le donne pas');
+$sendPort('26620');
+$seen = $bravoSeen();
+check((string) $seen['ext_port'] === '26620' && (string) $seen['port'] === '54857', 'addr : ext_port diffusé, port inchangé');
+foreach (['65536', '-1', 'abc', ''] as $invalid) {
+    $sendPort($invalid);
+    check_equal('26620', (string) $bravoSeen()['ext_port'], "addr : ext_port « $invalid » ignoré");
+}
+direct_request($app, 'addr', $key6, '', '198.51.100.7');
+check_equal('26620', (string) $bravoSeen()['ext_port'], 'addr : sans ext_port, valeur gardée');
+$sendPort('0');
+check(!isset($bravoSeen()['ext_port']), 'addr : ext_port 0 efface la valeur');
+$sendPort('65535');
+check_equal('65535', (string) $bravoSeen()['ext_port'], 'addr : ext_port maximal');
+$app->db()->execute('UPDATE {slots} SET ip_seen_at = :old WHERE user_id = :user', ['old' => now_utc(-200), 'user' => $slot6['user_id']]);
+check(!isset($bravoSeen()['ext_port']), 'Whazzup : pas de ext_port si son IPv4 est trop ancienne');
+$sendPort('26620');
+$login6 = direct_request($app, 'verify', '', '<verify><AES>' . base64_encode($crypted6) . '</AES><pilotID>Bravo_2</pilotID><password>'
+    . Crypto::encrypt($pilots['Bravo_2'], $aes6) . '</password><port>54857</port><local_ip>na</local_ip></verify>', '198.51.100.7');
+$key6 = (string) $login6->key;
+check(!isset(whazzup($login6)['Bravo_2']['ext_port']), 'verify : ext_port oublié à la reconnexion');
+direct_request($app, 'addr', $key6, '', '2001:db8::2');
+
 $app->db()->execute('UPDATE {slots} SET ip6_seen_at = :old WHERE user_id = :user', ['old' => now_utc(-200), 'user' => $slot6['user_id']]);
 $stale = whazzup(direct_request($app, 'liveupdate', $key6, '', '198.51.100.7'))['Bravo_2'];
 check(!isset($stale['ip6']) && Crypto::decrypt((string) $stale['ip'], $aes6) === '198.51.100.7', 'Whazzup : IPv6 trop ancienne non donnée');

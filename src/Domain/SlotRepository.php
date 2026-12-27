@@ -48,6 +48,7 @@ final class SlotRepository
                 'ip6_seen_at' => null,
                 'local_ip' => $localIp,
                 'port' => $port,
+                'ext_port' => null,
                 'aes_key' => Crypto::seal($aesKey, $this->appKey),
                 'key_hash' => hash('sha256', $key),
                 'client_version' => mb_substr($clientVersion, 0, 32),
@@ -107,10 +108,17 @@ final class SlotRepository
         }
     }
 
-    /** Adresse observée par une requête addr (IPv4 ou IPv6 forcée par le client) : n'entretient pas le slot */
-    public function touchAddress(int $userId, string $ip): void
+    /**
+     * Adresse observée par une requête addr (IPv4 ou IPv6 forcée par le client) : n'entretient pas le slot
+     * @param ?int $extPort port UDP public IPv4 découvert par le client : null = inchangé, 0 = inconnu
+     */
+    public function touchAddress(int $userId, string $ip, ?int $extPort = null): void
     {
-        $this->db->update('slots', self::addressColumns($ip), 'user_id = :user', ['user' => $userId]);
+        $values = self::addressColumns($ip);
+        if ($extPort !== null) {
+            $values['ext_port'] = $extPort === 0 ? null : $extPort;
+        }
+        $this->db->update('slots', $values, 'user_id = :user', ['user' => $userId]);
     }
 
     /** Colonnes à mettre à jour pour une adresse observée, selon sa famille */
@@ -150,7 +158,7 @@ final class SlotRepository
             $globalFilter = ' OR s.global_mode = 1';
         }
         $rows = $this->db->fetchAll(
-            "SELECT u.callsign, s.ip, s.ip_seen_at, s.ip6, s.ip6_seen_at, s.local_ip, s.port, s.last_seen_at, leader.callsign AS team
+            "SELECT u.callsign, s.ip, s.ip_seen_at, s.ip6, s.ip6_seen_at, s.local_ip, s.port, s.ext_port, s.last_seen_at, leader.callsign AS team
              FROM {slots} s
              JOIN {users} u ON u.id = s.user_id
              LEFT JOIN {teams} t ON t.id = u.team_id
@@ -165,10 +173,12 @@ final class SlotRepository
             ? (string) Crypto::encrypt($ip, $cryptKey) : '';
         return array_map(fn ($row) => [
             'name' => $row['callsign'],
-            'ip' => $fresh($row['ip'], $row['ip_seen_at']),
+            'ip' => $ip = $fresh($row['ip'], $row['ip_seen_at']),
             'ip6' => $fresh($row['ip6'], $row['ip6_seen_at']),
             'local_ip' => $row['local_ip'],
             'port' => (int) $row['port'],
+            // ne vaut que pour l'IPv4 publique
+            'ext_port' => $ip !== '' ? (int) $row['ext_port'] : 0,
             'lastupdate' => $row['last_seen_at'],
             'team' => $row['team'],
         ], $rows);
