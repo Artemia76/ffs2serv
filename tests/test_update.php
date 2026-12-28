@@ -65,6 +65,7 @@ check_equal('xffs2play_2_2_0.zip', AssetMatcher::choose($xffs2play[0], ['app' =>
 
 // catalogue en cache, GitHub injoignable
 $cacheDir = $storage . '/cache';
+array_map('unlink', glob("$cacheDir/releases-*") ?: []); // laissé par test_web.php
 $offline = new ReleaseCatalog($cacheDir, '', 'http://127.0.0.1:9');
 check_equal(null, $offline->releases('ffs2play'), 'cache : GitHub injoignable sans cache');
 foreach (['ffs2play' => $ffs2play, 'xffs2play' => $xffs2play] as $name => $releases) {

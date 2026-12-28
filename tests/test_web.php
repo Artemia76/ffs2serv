@@ -256,6 +256,10 @@ $canonical = function (string $path) use ($base): string {
     $url = preg_match('/<link rel="canonical" href="([^"]+)">/', $body, $m) ? $m[1] : '';
     return $url . (str_contains($body, '<meta name="robots" content="noindex">') ? ' noindex' : '');
 };
+// page des téléchargements : cache à jour et vide, pour que le serveur de test n'appelle pas GitHub
+foreach (['ffs2play', 'xffs2play'] as $name) {
+    \Ffs2\Core\PrivateFile::write("$storage/cache/releases-$name.json", json_encode(['checked_at' => time(), 'fetched_at' => time(), 'releases' => []]));
+}
 foreach (['/' => '/', '/index.php' => '/', '/index.php/' => '/', '/servers' => '/servers', '/servers/' => '/servers',
     '/index.php/servers' => '/servers', '/servers/1' => '/servers/1', '/servers/01' => '/servers/1', '/teams' => '/teams',
     '/teams/' . $teamId => '/teams/' . $teamId, '/telechargements' => '/telechargements',
@@ -281,7 +285,7 @@ check_equal(404, (new Browser($base))->get('/pilots/Charlie')->status, 'profil d
 $httpsConfig = $work . '/https/config.php';
 \Ffs2\Core\Config::write($httpsConfig, array_merge(require \Ffs2\Core\Config::path(),
     ['base_url' => 'https://portail.example.org', 'paths' => ['keys' => $app->config()->keysDir(), 'storage' => $storage]]));
-$httpsPort = $port + 1000;
+$httpsPort = $port + 2000;
 $httpsServer = proc_open([PHP_BINARY, '-S', "127.0.0.1:$httpsPort", '-t', $root . '/public', $root . '/public/index.php'],
     [0 => ['pipe', 'r'], 1 => ['file', $work . '/server.log', 'a'], 2 => ['file', $work . '/server.log', 'a']],
     $httpsPipes, $root, array_merge(getenv(), ['FFS2_CONFIG' => $httpsConfig]));
