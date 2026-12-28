@@ -72,7 +72,8 @@ $router->get('/altcha/challenge', [$auth, 'altchaChallenge']);
 $router->get('/login', fn () => $auth->loginForm());
 $router->post('/login', [$auth, 'login']);
 $router->post('/logout', [$auth, 'logout']);
-$router->get('/verify', [$auth, 'verify']);
+// pas de HEAD : un analyseur de liens de messagerie consommerait le jeton avant le pilote
+$router->get('/verify', [$auth, 'verify'], false);
 $router->get('/verify/resend', [$auth, 'resendForm']);
 $router->post('/verify/resend', [$auth, 'resend']);
 $router->get('/forgot', [$auth, 'forgotForm']);

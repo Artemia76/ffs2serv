@@ -9,7 +9,7 @@ namespace Ffs2\Core;
  */
 final class Router
 {
-    /** @var array<int, array{method: string, regex: string, handler: callable}> */
+    /** @var array<int, array{method: string, regex: string, handler: callable, head: bool}> */
     private array $routes = [];
     private string $basePath;
 
@@ -34,9 +34,10 @@ final class Router
         return $this->basePath;
     }
 
-    public function get(string $pattern, callable $handler): void
+    /** @param bool $head répond aussi à HEAD (en-têtes seuls) ; false si la page a un effet, ex. lien à usage unique */
+    public function get(string $pattern, callable $handler, bool $head = true): void
     {
-        $this->add('GET', $pattern, $handler);
+        $this->add('GET', $pattern, $handler, $head);
     }
 
     public function post(string $pattern, callable $handler): void
@@ -44,10 +45,10 @@ final class Router
         $this->add('POST', $pattern, $handler);
     }
 
-    private function add(string $method, string $pattern, callable $handler): void
+    private function add(string $method, string $pattern, callable $handler, bool $head = false): void
     {
         $regex = '#^' . preg_replace('#\{([a-z_]+)\}#', '(?P<$1>[^/]+)', rtrim($pattern, '/') ?: '/') . '$#u';
-        $this->routes[] = ['method' => $method, 'regex' => $regex, 'handler' => $handler];
+        $this->routes[] = ['method' => $method, 'regex' => $regex, 'handler' => $handler, 'head' => $head];
     }
 
     /** Chemin demandé, relatif au dossier d'installation */
@@ -76,7 +77,7 @@ final class Router
             if (!preg_match($route['regex'], $path, $matches)) {
                 continue;
             }
-            if ($route['method'] !== $method) {
+            if ($route['method'] !== $method && !($method === 'HEAD' && $route['head'])) {
                 $allowed = true;
                 continue;
             }

@@ -281,6 +281,17 @@ foreach ($locations as $location) {
 }
 check_equal(404, (new Browser($base))->get('/pilots/Charlie')->status, 'profil d\'un compte suspendu masqué');
 
+// HEAD : même statut que GET, sans contenu ; jamais sur un lien à usage unique
+$head = function (string $path) use ($base): array {
+    $body = file_get_contents($base . $path, false, stream_context_create(['http' => [
+        'method' => 'HEAD', 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 20]]));
+    return [(int) explode(' ', $http_response_header[0])[1], $body];
+};
+foreach (['/' => 200, '/servers' => 200, '/sitemap.xml' => 200, '/robots.txt' => 200, '/api/live' => 200, '/profile' => 303,
+    '/pilots/Inconnu' => 404, '/nope' => 404, '/logout' => 405, '/verify?token=x' => 405] as $path => $status) {
+    check_equal([$status, ''], $head($path), "HEAD $path : $status");
+}
+
 // HTTPS : second serveur dont base_url est en https (celui des autres tests n'en a pas et reste en HTTP)
 $httpsConfig = $work . '/https/config.php';
 \Ffs2\Core\Config::write($httpsConfig, array_merge(require \Ffs2\Core\Config::path(),
