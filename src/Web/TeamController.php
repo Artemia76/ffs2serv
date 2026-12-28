@@ -20,6 +20,7 @@ final class TeamController extends Controller
     {
         $this->page('teams/index', [
             'title' => 'Équipes',
+            'canonical' => '/teams',
             'teams' => $this->teams()->all(),
             'user' => $this->app->auth()->user(),
         ]);
@@ -32,6 +33,7 @@ final class TeamController extends Controller
         $isLeader = $user !== null && (int) $team['leader_id'] === (int) $user['id'];
         $this->page('teams/show', [
             'title' => $team['name'],
+            'canonical' => '/teams/' . (int) $team['id'],
             'team' => $team,
             'user' => $user,
             'isLeader' => $isLeader,

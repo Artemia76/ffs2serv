@@ -249,6 +249,32 @@ check_equal(303, $forgot->status, 'connexion avec le nouveau mot de passe');
 // profils publics
 check_equal(200, (new Browser($base))->get('/pilots/Alpha')->status, 'profil public');
 check_equal(404, (new Browser($base))->get('/pilots/Inconnu')->status, 'profil inexistant : 404');
+
+// référencement : une adresse de référence par page publique, le reste exclu des moteurs de recherche
+$canonical = function (string $path) use ($base): string {
+    $body = (new Browser($base))->get($path)->body;
+    $url = preg_match('/<link rel="canonical" href="([^"]+)">/', $body, $m) ? $m[1] : '';
+    return $url . (str_contains($body, '<meta name="robots" content="noindex">') ? ' noindex' : '');
+};
+foreach (['/' => '/', '/index.php' => '/', '/index.php/' => '/', '/servers' => '/servers', '/servers/' => '/servers',
+    '/index.php/servers' => '/servers', '/servers/1' => '/servers/1', '/servers/01' => '/servers/1', '/teams' => '/teams',
+    '/teams/' . $teamId => '/teams/' . $teamId, '/telechargements' => '/telechargements',
+    '/pilots/aLPHA' => '/pilots/Alpha'] as $path => $reference) {
+    check_equal($base . $reference, $canonical($path), "adresse de référence de $path");
+}
+foreach (['/login', '/register', '/forgot', '/verify/resend', '/pilots/Inconnu'] as $path) {
+    check_equal(' noindex', $canonical($path), "$path : noindex");
+}
+check_equal("User-agent: *\nDisallow:\n\nSitemap: $base/sitemap.xml\n", (new Browser($base))->get('/robots.txt')->body, '/robots.txt');
+$sitemap = simplexml_load_string((new Browser($base))->get('/sitemap.xml')->body);
+$locations = [];
+foreach ($sitemap->url as $entry) {
+    $locations[] = (string) $entry->loc;
+}
+check_equal([$base . '/', "$base/servers", "$base/teams", "$base/telechargements"], $locations, '/sitemap.xml : pages principales');
+foreach ($locations as $location) {
+    check_equal($location, $canonical(substr($location, strlen($base))), "plan du site : $location est une adresse de référence");
+}
 check_equal(404, (new Browser($base))->get('/pilots/Charlie')->status, 'profil d\'un compte suspendu masqué');
 
 $pilots = ['Alpha' => 'alpha-new-password', 'Bravo_2' => 'bravo-password', 'Charlie' => 'charlie-password'];

@@ -27,6 +27,7 @@ final class ServerController extends Controller
         }, $servers->all());
         $this->page('servers/index', [
             'title' => 'Serveurs',
+            'canonical' => '/servers',
             'servers' => $list,
             'user' => $user,
             'canCreate' => $user !== null && $this->canCreate($user),
@@ -44,6 +45,7 @@ final class ServerController extends Controller
         $canManage = $servers->canManage($server, $user);
         $this->page('servers/show', [
             'title' => $server['name'],
+            'canonical' => '/servers/' . (int) $server['id'],
             'server' => $server,
             'user' => $user,
             'role' => $servers->role($server, $user),

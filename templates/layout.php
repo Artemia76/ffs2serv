@@ -1,6 +1,7 @@
 <?php
 /** @var string $content */
 /** @var string $title */
+/** @var string|null $canonical chemin de référence d'une page publique ; absent : page exclue des moteurs de recherche */
 use Ffs2\Core\App;
 
 $app = App::get();
@@ -16,6 +17,11 @@ $active = fn (string $prefix) => ($prefix === '/' ? $path === '/' : str_starts_w
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title !== '' ? "$title · $site" : $site) ?></title>
     <meta name="description" content="<?= e($app->settings()->get('site_description')) ?>">
+    <?php if (isset($canonical)): ?>
+        <link rel="canonical" href="<?= e($app->absoluteUrl($canonical)) ?>">
+    <?php else: ?>
+        <meta name="robots" content="noindex">
+    <?php endif; ?>
     <?php /* adresses fixes, sans ?v= : les moteurs de recherche gardent l'icône par adresse */ ?>
     <link rel="icon" href="<?= e(asset('img/favicon-96.png', false)) ?>" type="image/png" sizes="96x96">
     <link rel="icon" href="<?= e(asset('img/favicon.svg', false)) ?>" type="image/svg+xml" sizes="any">

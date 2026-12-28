@@ -106,6 +106,7 @@ final class ProfileController extends Controller
         ));
         $this->page('profile/public', [
             'title' => $pilot['callsign'],
+            'canonical' => '/pilots/' . rawurlencode($pilot['callsign']),
             'pilot' => $pilot,
             'stats' => $stats->forUser((int) $pilot['id']),
             'flights' => $flights,

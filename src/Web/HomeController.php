@@ -20,6 +20,7 @@ final class HomeController extends Controller
         $user = $this->app->auth()->user();
         $this->page('home', [
             'title' => '',
+            'canonical' => '/',
             'stats' => $stats->global(),
             'latest' => $stats->latestFlights(),
             'visible' => (new ServerRepository($this->app->db()))->visibleIds($user),

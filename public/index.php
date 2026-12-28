@@ -23,6 +23,7 @@ use Ffs2\Web\AdminController;
 use Ffs2\Web\AuthController;
 use Ffs2\Web\HomeController;
 use Ffs2\Web\ProfileController;
+use Ffs2\Web\SeoController;
 use Ffs2\Web\ServerController;
 use Ffs2\Web\TeamController;
 use Ffs2\Web\UpdateController;
@@ -48,6 +49,7 @@ $servers = new ServerController($app);
 $teams = new TeamController($app);
 $admin = new AdminController($app);
 $updates = new UpdateController($app);
+$seo = new SeoController($app);
 
 $router->get('/', [$home, 'index']);
 $router->get('/api/live', [$home, 'live']);
@@ -55,6 +57,8 @@ $router->get('/api/flights', [$home, 'flights']);
 $router->get('/api/discord', [$home, 'discord']);
 $router->get('/api/update', [$updates, 'check']);
 $router->get('/telechargements', [$updates, 'downloads']);
+$router->get('/robots.txt', [$seo, 'robots']);
+$router->get('/sitemap.xml', [$seo, 'sitemap']);
 
 $router->get('/register', fn () => $auth->registerForm());
 $router->post('/register', [$auth, 'register']);

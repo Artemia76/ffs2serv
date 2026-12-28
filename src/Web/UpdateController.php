@@ -86,7 +86,7 @@ final class UpdateController extends Controller
             $releases = $catalog->releases($app) ?? [];
             $apps[$app] = ['stable' => AssetMatcher::latest($releases, 'stable')];
         }
-        $this->page('downloads', ['title' => 'Téléchargements', 'apps' => $apps]);
+        $this->page('downloads', ['title' => 'Téléchargements', 'canonical' => '/telechargements', 'apps' => $apps]);
     }
 
     private function invalid(string $field): never

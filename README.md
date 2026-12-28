@@ -62,6 +62,19 @@ et `config/` (disposition « à plat »). Le portail le détecte tout seul. Dans
 stocké dans des fichiers PHP (`config/config.php`, `config/keys/*.php`, données de `storage/`) : une requête web les
 exécute sans rien afficher. Ne copiez pas `tests/`, `docker/` ni `bin/` sur un tel hébergement.
 
+### Moteurs de recherche
+
+Renseignez `base_url` (`https://votre-domaine`) dans `config/config.php` : c'est l'adresse de référence (`canonical`)
+donnée aux moteurs, même si une page est aussi servie en HTTP. Vide, elle est déduite de chaque requête.
+Le portail fournit `/robots.txt` et `/sitemap.xml`. Sans réécriture d'URL, créez `robots.txt` à la racine web :
+
+    User-agent: *
+    Disallow:
+
+    Sitemap: https://votre-domaine/index.php/sitemap.xml
+
+Une page sans adresse de référence (connexion, compte, vols, administration, erreurs) porte la balise `noindex`.
+
 ### Connecter ffs2play
 
 Dans ffs2play, créez un profil avec l'**URL du site** (ex. `https://ffs2play.fr`), votre **indicatif** et
