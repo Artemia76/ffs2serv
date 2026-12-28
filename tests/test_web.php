@@ -277,4 +277,38 @@ foreach ($locations as $location) {
 }
 check_equal(404, (new Browser($base))->get('/pilots/Charlie')->status, 'profil d\'un compte suspendu masqué');
 
+// HTTPS : second serveur dont base_url est en https (celui des autres tests n'en a pas et reste en HTTP)
+$httpsConfig = $work . '/https/config.php';
+\Ffs2\Core\Config::write($httpsConfig, array_merge(require \Ffs2\Core\Config::path(),
+    ['base_url' => 'https://portail.example.org', 'paths' => ['keys' => $app->config()->keysDir(), 'storage' => $storage]]));
+$httpsPort = $port + 1000;
+$httpsServer = proc_open([PHP_BINARY, '-S', "127.0.0.1:$httpsPort", '-t', $root . '/public', $root . '/public/index.php'],
+    [0 => ['pipe', 'r'], 1 => ['file', $work . '/server.log', 'a'], 2 => ['file', $work . '/server.log', 'a']],
+    $httpsPipes, $root, array_merge(getenv(), ['FFS2_CONFIG' => $httpsConfig]));
+try {
+    for ($i = 0; $i < 50 && @fsockopen('127.0.0.1', $httpsPort) === false; $i++) {
+        usleep(100000);
+    }
+    /** statut et destination d'une requête, avec d'éventuels en-têtes de proxy */
+    $visit = function (string $path, array $headers = [], string $method = 'GET') use ($httpsPort): string {
+        file_get_contents("http://127.0.0.1:$httpsPort$path", false, stream_context_create(['http' => [
+            'method' => $method, 'header' => $headers, 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 20]]));
+        $location = preg_grep('/^Location:/i', $http_response_header) ?: [''];
+        return trim(explode(' ', $http_response_header[0])[1] . ' ' . substr(reset($location), 10));
+    };
+    foreach (['/', '/index.php/login', '/index.php/profile', '/servers?a=1&b=2', '//evil.example/x'] as $path) {
+        check_equal("301 https://portail.example.org$path", $visit($path), "HTTP redirigé vers HTTPS : $path");
+    }
+    foreach (['/api/live', '/index.php/api/live', '/action.php'] as $path) {
+        check_equal('200', $visit($path), "clients ffs2play : $path reste en HTTP");
+    }
+    check_equal('200', $visit('/action.php', ['Content-Type: text/xml'], 'POST'), 'clients ffs2play : envoi vers action.php non redirigé');
+    check_equal('200', $visit('/login', ['X-Forwarded-Proto: https']), 'déjà en HTTPS : pas de boucle');
+    check_equal('200', $visit('/login', ['X-Forwarded-For: 192.0.2.1']), 'proxy sans protocole annoncé : pas de boucle');
+    check(str_starts_with($visit('/login', ['X-Forwarded-For: 192.0.2.1', 'X-Forwarded-Proto: http']), '301 '), 'proxy annonçant HTTP : redirigé');
+} finally {
+    proc_terminate($httpsServer);
+    proc_close($httpsServer);
+}
+
 $pilots = ['Alpha' => 'alpha-new-password', 'Bravo_2' => 'bravo-password', 'Charlie' => 'charlie-password'];

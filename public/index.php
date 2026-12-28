@@ -36,6 +36,12 @@ if (!$app->installed()) {
     exit;
 }
 
+$https = $app->httpsRedirect();
+if ($https !== null) {
+    header('Location: ' . $https, true, 301);
+    exit;
+}
+
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 // les serveurs de tuiles OpenStreetMap exigent un Referer : seule l'origine du site est transmise

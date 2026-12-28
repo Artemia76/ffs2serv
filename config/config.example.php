@@ -16,6 +16,9 @@ return [
     'app_key' => '',
     // adresse publique, à renseigner derrière un proxy ; vide = déduite de la requête
     'base_url' => '',
+    // si base_url est en https, les pages web demandées en HTTP y sont redirigées ; false = désactivé (à utiliser si
+    // un proxy HTTPS ne transmet pas X-Forwarded-Proto et que les pages se redirigent en boucle)
+    // 'force_https' => true,
     // false si le serveur web ne réécrit pas les URL (liens en index.php/page)
     'pretty_urls' => true,
     // affiche le détail des erreurs (développement uniquement)

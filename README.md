@@ -62,10 +62,16 @@ et `config/` (disposition « à plat »). Le portail le détecte tout seul. Dans
 stocké dans des fichiers PHP (`config/config.php`, `config/keys/*.php`, données de `storage/`) : une requête web les
 exécute sans rien afficher. Ne copiez pas `tests/`, `docker/` ni `bin/` sur un tel hébergement.
 
+### HTTPS
+
+Avec `base_url` en `https://`, les pages web demandées en HTTP sont redirigées vers HTTPS. `action.php` et `/api/`
+restent accessibles en HTTP pour les clients ffs2play : ne forcez pas HTTPS sur tout le site dans le serveur web.
+Derrière un proxy, transmettez `X-Forwarded-Proto` ; en cas de redirection en boucle, mettez `'force_https' => false`.
+
 ### Moteurs de recherche
 
 Renseignez `base_url` (`https://votre-domaine`) dans `config/config.php` : c'est l'adresse de référence (`canonical`)
-donnée aux moteurs, même si une page est aussi servie en HTTP. Vide, elle est déduite de chaque requête.
+donnée aux moteurs. Vide, elle est déduite de chaque requête.
 Le portail fournit `/robots.txt` et `/sitemap.xml`. Sans réécriture d'URL, créez `robots.txt` à la racine web :
 
     User-agent: *

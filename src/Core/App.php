@@ -154,6 +154,28 @@ final class App
         return $configured !== '' ? rtrim($configured, '/') : Request::origin() . $this->router()->basePath();
     }
 
+    /**
+     * Adresse HTTPS d'une page demandée en HTTP, null s'il n'y a pas lieu de rediriger. Uniquement si base_url est en
+     * HTTPS. Jamais pour /api/ (ni action.php, qui ne passe pas ici) : des clients ffs2play les appellent en HTTP.
+     */
+    public function httpsRedirect(): ?string
+    {
+        $base = parse_url((string) $this->config->get('base_url', ''));
+        if (!is_array($base) || strtolower($base['scheme'] ?? '') !== 'https' || empty($base['host'])
+            || !$this->config->get('force_https', true) || Request::isHttps()
+            || !in_array(Request::method(), ['GET', 'HEAD'], true)
+            || str_starts_with($this->router()->currentPath(), '/api/')) {
+            return null;
+        }
+        // proxy qui n'annonce pas le protocole d'origine : le visiteur est peut-être déjà en HTTPS (boucle)
+        if (empty($_SERVER['HTTP_X_FORWARDED_PROTO'])
+            && (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) || !empty($_SERVER['HTTP_FORWARDED']) || !empty($_SERVER['HTTP_VIA']))) {
+            return null;
+        }
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+        return 'https://' . $base['host'] . (isset($base['port']) ? ':' . $base['port'] : '') . (str_starts_with($uri, '/') ? $uri : '/');
+    }
+
     /** URL absolue d'une page (liens envoyés par e-mail) */
     public function absoluteUrl(string $path, array $query = []): string
     {
